@@ -1,0 +1,63 @@
+# Yayın öncesi ve dış kurulum listesi
+
+Bu listedekiler kodla çözülemeyen, hesap / anahtar / hukuki bilgi gerektiren adımlardır.
+
+## 1. Gerçek şirket ve iletişim bilgileri (tek yer)
+
+Aşağıdaki yer tutucular `lib/features/settings/legal_texts.dart` içinde
+`[YAYIN ÖNCESİ EKLENECEK]` olarak işaretlidir; ayrıca `.env.json` alanları:
+
+| Bilgi | Nerede |
+|---|---|
+| Veri sorumlusu / şirket unvanı, adres | `legal_texts.dart` (gizlilik + koşullar) |
+| Destek e-postası | `SUPPORT_EMAIL` + `legal_texts.dart` |
+| Gizlilik ve koşullar web adresi | `PRIVACY_URL`, `TERMS_URL` (mağaza zorunlu) |
+| Yapay zekâ / transkripsiyon sağlayıcı adları | `legal_texts.dart` |
+| Uygulanacak hukuk | `legal_texts.dart` (koşullar) |
+
+Metinler taslaktır; hukuki inceleme gerekir.
+
+## 2. Supabase
+
+- Proje oluşturma (ücretli plan kararı sizde), `supabase db push`, fonksiyonları deploy.
+- Auth: e-posta doğrulama açık, yönlendirme `emuyuva://auth-callback`, SMTP (Supabase'in varsayılan
+  e-postası saatlik sınırlıdır; yayında özel SMTP gerekir).
+- `pg_cron` ve `pg_net` eklentilerini açıp `supabase/cron.example.sql`'i çalıştırma.
+- Sırlar: `supabase/functions/.env.example`.
+
+## 3. RevenueCat ve mağaza ürün eşleştirmesi
+
+| Öğe | Değer |
+|---|---|
+| Entitlement kimliği | `family` (`REVENUECAT_ENTITLEMENT_ID`) |
+| Offering | `default` (current) |
+| Paketler | `$rc_monthly`, `$rc_annual` |
+| App Store ürünleri | örn. `emuyuva_family_monthly`, `emuyuva_family_yearly` (otomatik yenilenen, aynı abonelik grubu) |
+| Google Play ürünleri | örn. `emuyuva_family` aboneliği; `monthly` ve `yearly` temel planları |
+| app_user_id | Supabase kullanıcı kimliği (uygulama `Purchases.configure(appUserID)` ile ayarlar) |
+| Webhook URL | `https://PROJE_REF.supabase.co/functions/v1/revenuecat-webhook` |
+| Webhook Authorization | `REVENUECAT_WEBHOOK_AUTH` ile aynı rastgele değer |
+| Secret API key (v1) | `REVENUECAT_SECRET_API_KEY` — webhook olayı RevenueCat REST API'den yeniden doğrulanır |
+
+Fiyatlar mağazadan gelir; uygulamada sabit fiyat yoktur. Not: RevenueCat webhook'ları HMAC
+imzası yerine panelde tanımlanan `Authorization` başlığıyla doğrulanır; ek güvence olarak her olay
+RevenueCat REST API'den abone kaydı okunarak teyit edilir.
+
+## 4. Push bildirimleri (Firebase)
+
+- Firebase projesi; Android ve iOS uygulaması (`com.emu.emuyuva`).
+- iOS: APNs Auth Key'i Firebase'e yükleme, Xcode'da Push Notifications yeteneği.
+- `.env.json`: `FIREBASE_*` alanları. Sunucu: `FCM_SERVICE_ACCOUNT_JSON`.
+- Firebase yapılandırılmazsa yerel hatırlatmalar çalışır, kullanıcılar arası push gönderilmez.
+
+## 5. Yapay zekâ
+
+- `ANTHROPIC_API_KEY` (taslak), `TRANSCRIBE_API_URL` + `TRANSCRIBE_API_KEY` (sesten metne).
+- Anahtar yoksa fonksiyon `503 ai_not_configured` döner; uygulama yazarak devam etmeyi önerir,
+  kota tüketilmez, sahte sonuç gösterilmez.
+
+## 6. Mağaza
+
+- Android imzalama anahtarı (`android/key.properties`), Play Console hesabı, veri güvenliği formu.
+- iOS: Apple Developer hesabı, bundle id, App Privacy formu, hesap silme (uygulama içinde var).
+- Nihai uygulama simgesi: `branding/app_icon.png` değiştirilip `python3 tool/generate_icons.py`.

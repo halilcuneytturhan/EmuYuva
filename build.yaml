@@ -1,0 +1,7 @@
+targets:
+  $default:
+    builders:
+      drift_dev:
+        options:
+          # Milisaniye hassasiyeti: "son görüntülenen" sıralaması kararlı olur.
+          store_date_time_values_as_text: true

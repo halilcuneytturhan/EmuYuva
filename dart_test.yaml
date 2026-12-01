@@ -1,0 +1,3 @@
+tags:
+  screenshot:
+    skip: "Yalnız elle: flutter test --tags screenshot --run-skipped --update-goldens test/screenshots"

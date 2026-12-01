@@ -1,0 +1,17 @@
+project_id = "emuyuva"
+
+[auth]
+site_url = "emuyuva://auth-callback"
+additional_redirect_urls = ["emuyuva://auth-callback"]
+
+[auth.email]
+enable_confirmations = true
+
+[functions.revenuecat-webhook]
+verify_jwt = false
+
+[functions.push-dispatch]
+verify_jwt = false
+
+[functions.maintenance]
+verify_jwt = false

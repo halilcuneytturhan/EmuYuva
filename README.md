@@ -65,6 +65,8 @@ günlük temizlik). Auth ayarlarında e-posta doğrulamayı açın ve yönlendir
 flutter analyze
 flutter test                                   # Dart: tekrar kuralları, arama, filtreler, akışlar, kuyruk, taşma
 supabase/tests/run_local.sh                    # SQL: RLS + RPC yetki ve eşzamanlılık testleri (yerel PostgreSQL 16)
+# Uçtan uca (gerçek Auth/Storage/Edge Functions, `supabase start` sonrası; ayrıntı: supabase/tests/e2e.ts başlığı)
+deno run -A supabase/tests/e2e.ts
 flutter test --tags screenshot --run-skipped --update-goldens test/screenshots   # ekran görüntüleri
 ```
 

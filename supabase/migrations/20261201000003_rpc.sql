@@ -8,13 +8,13 @@ begin
 end $$;
 
 create or replace function public._log(h uuid, k text, s text, g uuid default null, o uuid default null)
-returns void language sql security definer set search_path = public as $$
+returns void language sql security definer set search_path = public, extensions as $$
   insert into activity(household_id, actor_id, kind, summary, guide_id, occurrence_id)
   values (h, auth.uid(), k, s, g, o)
 $$;
 
 create or replace function public._notify(u uuid, h uuid, k text, r text, t text, b text)
-returns void language plpgsql security definer set search_path = public as $$
+returns void language plpgsql security definer set search_path = public, extensions as $$
 begin
   if u is null or u = auth.uid() then return; end if;
   insert into notification_outbox(user_id, household_id, kind, route, title, body)
@@ -25,7 +25,7 @@ end $$;
 -- Yuva
 -- ---------------------------------------------------------------------------
 create or replace function public.create_household(p_name text, p_timezone text)
-returns uuid language plpgsql security definer set search_path = public as $$
+returns uuid language plpgsql security definer set search_path = public, extensions as $$
 declare uid uuid := public._require_uid(); h uuid; owned int; lim int;
 begin
   select count(*) into owned from households where owner_id = uid and deleting_at is null;
@@ -43,7 +43,7 @@ end $$;
 
 -- Davet kodu üretir; düz kod yalnız bir kez döner.
 create or replace function public.create_invite(p_household uuid, p_role public.member_role, p_max_uses int, p_days int)
-returns text language plpgsql security definer set search_path = public as $$
+returns text language plpgsql security definer set search_path = public, extensions as $$
 declare uid uuid := public._require_uid(); code text; my_role public.member_role;
 begin
   my_role := public.member_role_of(p_household, uid);
@@ -59,7 +59,7 @@ begin
 end $$;
 
 create or replace function public.revoke_invite(p_invite uuid) returns void
-language plpgsql security definer set search_path = public as $$
+language plpgsql security definer set search_path = public, extensions as $$
 begin
   update invites set revoked_at = now()
   where id = p_invite and public.is_manager(household_id, public._require_uid());
@@ -69,7 +69,7 @@ end $$;
 -- Kabul öncesi önizleme: yuva adı ve üye sayısı
 create or replace function public.preview_invite(p_code text)
 returns table(household_name text, member_count int, role public.member_role, already_member boolean)
-language plpgsql security definer set search_path = public as $$
+language plpgsql security definer set search_path = public, extensions as $$
 declare uid uuid := public._require_uid(); inv invites;
 begin
   select * into inv from invites where code_hash = encode(digest(upper(trim(p_code)), 'sha256'), 'hex');
@@ -82,7 +82,7 @@ begin
 end $$;
 
 create or replace function public.accept_invite(p_code text) returns uuid
-language plpgsql security definer set search_path = public as $$
+language plpgsql security definer set search_path = public, extensions as $$
 declare uid uuid := public._require_uid(); inv invites; cnt int; lim int;
 begin
   select * into inv from invites where code_hash = encode(digest(upper(trim(p_code)), 'sha256'), 'hex') for update;
@@ -105,7 +105,7 @@ begin
 end $$;
 
 create or replace function public.set_member_role(p_household uuid, p_user uuid, p_role public.member_role)
-returns void language plpgsql security definer set search_path = public as $$
+returns void language plpgsql security definer set search_path = public, extensions as $$
 declare uid uuid := public._require_uid();
 begin
   if public.member_role_of(p_household, uid) <> 'owner' then raise exception 'forbidden'; end if;
@@ -114,7 +114,7 @@ begin
 end $$;
 
 create or replace function public.transfer_ownership(p_household uuid, p_new_owner uuid)
-returns void language plpgsql security definer set search_path = public as $$
+returns void language plpgsql security definer set search_path = public, extensions as $$
 declare uid uuid := public._require_uid();
 begin
   if public.member_role_of(p_household, uid) <> 'owner' then raise exception 'forbidden'; end if;
@@ -128,7 +128,7 @@ end $$;
 -- Ayrılma / çıkarma sonuçları önizlemesi
 create or replace function public.member_exit_preview(p_household uuid, p_user uuid)
 returns table(open_tasks int, private_guides int, shared_guides int)
-language sql stable security definer set search_path = public as $$
+language sql stable security definer set search_path = public, extensions as $$
   select
     (select count(*)::int from task_occurrences o where o.household_id = p_household and o.assignee_id = p_user and o.status in ('open','in_progress')),
     (select count(*)::int from guides g where g.household_id = p_household and g.created_by = p_user and g.visibility <> 'household' and g.deleted_at is null),
@@ -141,7 +141,7 @@ $$;
 --  * "Sadece ben" ve "Seçtiğim üyeler" rehberleri yumuşak silinir (30 gün sonra temizlenir).
 --  * Açık işler sorumlusuz kalır ve Yuvam'da yeniden atama için gösterilir.
 create or replace function public.remove_member(p_household uuid, p_user uuid)
-returns void language plpgsql security definer set search_path = public as $$
+returns void language plpgsql security definer set search_path = public, extensions as $$
 declare uid uuid := public._require_uid(); target_role public.member_role; my_role public.member_role;
 begin
   my_role := public.member_role_of(p_household, uid);
@@ -171,7 +171,7 @@ end $$;
 -- 'version_conflict' fırlatılır, istemci çakışma ekranını gösterir.
 -- ---------------------------------------------------------------------------
 create or replace function public.save_guide(p_guide jsonb, p_expected_version int default null)
-returns jsonb language plpgsql security definer set search_path = public as $$
+returns jsonb language plpgsql security definer set search_path = public, extensions as $$
 declare uid uuid := public._require_uid(); g guides; gid uuid; h uuid; active_cnt int; lim public.plan_limits;
   vis public.visibility; s text; i int := 0; snap jsonb; keep int;
 begin
@@ -249,7 +249,7 @@ end $$;
 
 create or replace function public.set_guide_flags(p_guide uuid, p_pinned boolean default null,
   p_archived boolean default null, p_deleted boolean default null)
-returns void language plpgsql security definer set search_path = public as $$
+returns void language plpgsql security definer set search_path = public, extensions as $$
 declare uid uuid := public._require_uid(); g guides; lim public.plan_limits; active_cnt int;
 begin
   select * into g from guides where id = p_guide for update;
@@ -270,7 +270,7 @@ begin
 end $$;
 
 create or replace function public.verify_guide(p_guide uuid) returns void
-language plpgsql security definer set search_path = public as $$
+language plpgsql security definer set search_path = public, extensions as $$
 begin
   if not public.can_view_guide(p_guide, public._require_uid()) then raise exception 'forbidden'; end if;
   update guides set verified_at = now(), verified_by = auth.uid() where id = p_guide;
@@ -278,7 +278,7 @@ end $$;
 
 -- Arama: Türkçe katlama, erişim kuralları RLS ile aynı
 create or replace function public.search_guides(p_household uuid, p_query text)
-returns setof public.guides language sql stable security invoker set search_path = public as $$
+returns setof public.guides language sql stable security invoker set search_path = public, extensions as $$
   select * from guides
   where household_id = p_household and deleted_at is null
     and (p_query is null or p_query = '' or search_text like '%' || public.tr_fold(p_query) || '%')
@@ -290,7 +290,7 @@ $$;
 -- İşler
 -- ---------------------------------------------------------------------------
 create or replace function public.create_task(p jsonb) returns uuid
-language plpgsql security definer set search_path = public as $$
+language plpgsql security definer set search_path = public, extensions as $$
 declare uid uuid := public._require_uid(); s task_series; h uuid; occ uuid;
 begin
   h := (p->>'household_id')::uuid;
@@ -314,7 +314,7 @@ end $$;
 
 -- Tamamlama idempotenttir: tekrar çağrılırsa ikinci gerçekleşme oluşmaz.
 create or replace function public.complete_occurrence(p_occurrence uuid) returns uuid
-language plpgsql security definer set search_path = public as $$
+language plpgsql security definer set search_path = public, extensions as $$
 declare uid uuid := public._require_uid(); o task_occurrences; s task_series; nd date; nxt uuid;
 begin
   select * into o from task_occurrences where id = p_occurrence for update;
@@ -339,7 +339,7 @@ begin
 end $$;
 
 create or replace function public.set_occurrence_status(p_occurrence uuid, p_status public.task_status)
-returns void language plpgsql security definer set search_path = public as $$
+returns void language plpgsql security definer set search_path = public, extensions as $$
 declare o task_occurrences;
 begin
   select * into o from task_occurrences where id = p_occurrence for update;
@@ -355,7 +355,7 @@ end $$;
 -- Tekrar düzeni güncelleme: scope 'this' => yalnız bu gerçekleşme;
 -- 'future' => seri güncellenir ve bu tarihten sonraki AÇIK gerçekleşmeler silinip yeniden üretilir.
 create or replace function public.update_task(p_occurrence uuid, p jsonb, p_scope text)
-returns void language plpgsql security definer set search_path = public as $$
+returns void language plpgsql security definer set search_path = public, extensions as $$
 declare uid uuid := public._require_uid(); o task_occurrences; s task_series; new_assignee uuid;
 begin
   select * into o from task_occurrences where id = p_occurrence for update;
@@ -395,14 +395,14 @@ end $$;
 -- Özel rehber erişim kontrolü: bağlı rehber alıcıya kapalıysa istemci uyarı gösterir.
 create or replace function public.handover_access_check(p_occurrence uuid, p_to uuid)
 returns table(guide_id uuid, recipient_can_view boolean, caller_can_share boolean)
-language sql stable security definer set search_path = public as $$
+language sql stable security definer set search_path = public, extensions as $$
   select s.guide_id, public.can_view_guide(s.guide_id, p_to), public.can_manage_guide(s.guide_id, auth.uid())
   from task_occurrences o join task_series s on s.id = o.series_id
   where o.id = p_occurrence and s.guide_id is not null and public.is_member(o.household_id)
 $$;
 
 create or replace function public.request_handover(p_occurrence uuid, p_to uuid, p_note text, p_share_guide boolean default false)
-returns uuid language plpgsql security definer set search_path = public as $$
+returns uuid language plpgsql security definer set search_path = public, extensions as $$
 declare uid uuid := public._require_uid(); o task_occurrences; s task_series; hid uuid;
 begin
   select * into o from task_occurrences where id = p_occurrence for update;
@@ -423,7 +423,7 @@ end $$;
 
 -- Eşzamanlı yanıtlar satır kilidiyle sıralanır; ikinci yanıt 'handover_resolved' alır.
 create or replace function public.respond_handover(p_handover uuid, p_accept boolean)
-returns void language plpgsql security definer set search_path = public as $$
+returns void language plpgsql security definer set search_path = public, extensions as $$
 declare uid uuid := public._require_uid(); hv handovers; o task_occurrences; s task_series;
 begin
   select * into hv from handovers where id = p_handover for update;
@@ -454,7 +454,7 @@ begin
 end $$;
 
 create or replace function public.cancel_handover(p_handover uuid) returns void
-language plpgsql security definer set search_path = public as $$
+language plpgsql security definer set search_path = public, extensions as $$
 begin
   update handovers set status = 'cancelled', resolved_at = now()
   where id = p_handover and status = 'pending' and (from_user = public._require_uid() or public.is_manager(household_id));
@@ -464,7 +464,7 @@ end $$;
 -- Prova
 -- ---------------------------------------------------------------------------
 create or replace function public.invite_trial(p_guide uuid, p_tester uuid) returns uuid
-language plpgsql security definer set search_path = public as $$
+language plpgsql security definer set search_path = public, extensions as $$
 declare uid uuid := public._require_uid(); g guides; tid uuid;
 begin
   select * into g from guides where id = p_guide;
@@ -477,7 +477,7 @@ begin
 end $$;
 
 create or replace function public.submit_feedback(p_guide uuid, p_kind text, p_note text, p_step uuid default null, p_trial uuid default null)
-returns uuid language plpgsql security definer set search_path = public as $$
+returns uuid language plpgsql security definer set search_path = public, extensions as $$
 declare uid uuid := public._require_uid(); g guides; fid uuid;
 begin
   select * into g from guides where id = p_guide;
@@ -495,7 +495,7 @@ begin
 end $$;
 
 create or replace function public.resolve_feedback(p_feedback uuid) returns void
-language plpgsql security definer set search_path = public as $$
+language plpgsql security definer set search_path = public, extensions as $$
 declare f guide_feedback;
 begin
   select * into f from guide_feedback where id = p_feedback;
@@ -507,7 +507,7 @@ end $$;
 -- Abonelik: hakkı yuvaya bağla (bir satın alma = bir yuva)
 -- ---------------------------------------------------------------------------
 create or replace function public.attach_subscription(p_household uuid) returns void
-language plpgsql security definer set search_path = public as $$
+language plpgsql security definer set search_path = public, extensions as $$
 declare uid uuid := public._require_uid();
 begin
   if not public.is_manager(p_household, uid) then raise exception 'forbidden'; end if;
@@ -524,7 +524,7 @@ end $$;
 -- Kota: atomik ve idempotent. Aynı anahtar ikinci kez tüketmez.
 -- Edge Function service_role ile çağırır.
 create or replace function public.consume_quota(p_household uuid, p_user uuid, p_metric text, p_amount int, p_key text, p_kind text)
-returns jsonb language plpgsql security definer set search_path = public as $$
+returns jsonb language plpgsql security definer set search_path = public, extensions as $$
 declare lim public.plan_limits; cap int; used_now int; v_period text := to_char(now() at time zone 'UTC', 'YYYY-MM'); existing ai_jobs;
 begin
   select * into existing from ai_jobs where idempotency_key = p_key;
@@ -549,7 +549,7 @@ end $$;
 
 -- Başarısız işte kota iadesi (bir kez)
 create or replace function public.refund_quota(p_job uuid, p_metric text, p_error text) returns void
-language plpgsql security definer set search_path = public as $$
+language plpgsql security definer set search_path = public, extensions as $$
 declare j ai_jobs;
 begin
   select * into j from ai_jobs where id = p_job for update;
@@ -570,13 +570,13 @@ revoke execute on function public._log(uuid, text, text, uuid, uuid) from public
 -- ---------------------------------------------------------------------------
 create or replace function public.account_deletion_blockers()
 returns table(household_id uuid, household_name text, member_count int)
-language sql stable security definer set search_path = public as $$
+language sql stable security definer set search_path = public, extensions as $$
   select h.id, h.name, (select count(*)::int from household_members m where m.household_id = h.id)
   from households h where h.owner_id = auth.uid() and h.deleting_at is null
 $$;
 
 create or replace function public.delete_household(p_household uuid) returns void
-language plpgsql security definer set search_path = public as $$
+language plpgsql security definer set search_path = public, extensions as $$
 begin
   if public.member_role_of(p_household, public._require_uid()) <> 'owner' then raise exception 'forbidden'; end if;
   update households set deleting_at = coalesce(deleting_at, now()) where id = p_household;

@@ -1,0 +1,44 @@
+name: CI
+on:
+  push:
+  pull_request:
+
+jobs:
+  flutter:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.50.1
+          channel: stable
+      - run: sudo apt-get update && sudo apt-get install -y libsqlite3-dev
+      - run: flutter pub get --enforce-lockfile
+      - run: dart run build_runner build --delete-conflicting-outputs
+      - run: flutter analyze --fatal-infos
+      - run: flutter test
+
+  database:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y postgresql-16 postgresql-contrib-16 || sudo apt-get install -y postgresql postgresql-contrib
+      - run: PGBIN=$(ls -d /usr/lib/postgresql/*/bin | tail -1) supabase/tests/run_local.sh
+
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.122.1
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - run: supabase start -x studio,imgproxy,vector,logflare,supavisor,mailpit,realtime
+      - run: |
+          printf 'REVENUECAT_WEBHOOK_AUTH=e2e-test-auth\nCRON_SECRET=e2e\n' > /tmp/fn.env
+          supabase functions serve --env-file /tmp/fn.env > /tmp/fn.log 2>&1 &
+          until grep -qiE "serving|listening" /tmp/fn.log; do sleep 2; done
+          eval "$(supabase status -o env | grep -E '^(API_URL|ANON_KEY|SERVICE_ROLE_KEY)=')"
+          SUPABASE_URL=$API_URL SUPABASE_ANON_KEY=$ANON_KEY SUPABASE_SERVICE_ROLE_KEY=$SERVICE_ROLE_KEY WEBHOOK_AUTH=e2e-test-auth deno run -A supabase/tests/e2e.ts

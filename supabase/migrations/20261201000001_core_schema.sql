@@ -3,8 +3,9 @@
 -- yazmalar SECURITY DEFINER RPC'ler üzerinden yapılır; istemci rol, plan veya
 -- kota alanlarını doğrudan değiştiremez.
 
-create extension if not exists pgcrypto;
-create extension if not exists unaccent;
+-- Supabase eklentileri 'extensions' şemasında tutar.
+create schema if not exists extensions;
+create extension if not exists pgcrypto with schema extensions;
 
 -- ---------------------------------------------------------------------------
 -- Yardımcılar
@@ -37,7 +38,7 @@ create trigger profiles_touch before update on public.profiles
   for each row execute function public.touch_updated_at();
 
 create or replace function public.handle_new_user() returns trigger
-language plpgsql security definer set search_path = public as $$
+language plpgsql security definer set search_path = public, extensions as $$
 begin
   insert into public.profiles(id, display_name)
   values (new.id, coalesce(new.raw_user_meta_data->>'display_name', split_part(new.email, '@', 1)))
@@ -71,7 +72,8 @@ alter table public.profiles
 
 create table public.household_members (
   household_id uuid not null references public.households(id) on delete cascade,
-  user_id uuid not null references auth.users(id) on delete cascade,
+  -- profiles üzerinden bağlı: PostgREST üye adlarını aynı sorguda getirebilir.
+  user_id uuid not null references public.profiles(id) on delete cascade,
   role public.member_role not null default 'member',
   joined_at timestamptz not null default now(),
   primary key (household_id, user_id)
@@ -82,18 +84,18 @@ create unique index household_single_owner on public.household_members(household
   where role = 'owner';
 
 create or replace function public.is_member(h uuid, u uuid default auth.uid()) returns boolean
-language sql stable security definer set search_path = public as $$
+language sql stable security definer set search_path = public, extensions as $$
   select exists(select 1 from household_members where household_id = h and user_id = u)
 $$;
 
 create or replace function public.member_role_of(h uuid, u uuid default auth.uid())
 returns public.member_role
-language sql stable security definer set search_path = public as $$
+language sql stable security definer set search_path = public, extensions as $$
   select role from household_members where household_id = h and user_id = u
 $$;
 
 create or replace function public.is_manager(h uuid, u uuid default auth.uid()) returns boolean
-language sql stable security definer set search_path = public as $$
+language sql stable security definer set search_path = public, extensions as $$
   select coalesce(public.member_role_of(h, u) in ('owner', 'admin'), false)
 $$;
 
@@ -191,7 +193,7 @@ create index attachments_guide_idx on public.attachments(guide_id);
 -- Bir kullanıcı rehberi görebilir mi? Sahip/yönetici olmak "Sadece ben"
 -- içeriğe erişim VERMEZ.
 create or replace function public.can_view_guide(g uuid, u uuid default auth.uid()) returns boolean
-language sql stable security definer set search_path = public as $$
+language sql stable security definer set search_path = public, extensions as $$
   select exists (
     select 1 from guides x
     where x.id = g and x.deleted_at is null
@@ -208,12 +210,12 @@ $$;
 -- olan içerikleri erişimi olan üyeler adım/metin olarak düzenleyebilir;
 -- görünürlük değişikliği ve silme yalnız oluşturana (veya ortak içerikte yöneticiye).
 create or replace function public.can_edit_guide(g uuid, u uuid default auth.uid()) returns boolean
-language sql stable security definer set search_path = public as $$
+language sql stable security definer set search_path = public, extensions as $$
   select public.can_view_guide(g, u)
 $$;
 
 create or replace function public.can_manage_guide(g uuid, u uuid default auth.uid()) returns boolean
-language sql stable security definer set search_path = public as $$
+language sql stable security definer set search_path = public, extensions as $$
   select exists (select 1 from guides x where x.id = g and public.is_member(x.household_id, u)
     and (x.created_by = u or (x.visibility = 'household' and public.is_manager(x.household_id, u))))
 $$;
@@ -482,7 +484,7 @@ create table public.deletion_jobs (
 
 -- Etkin plan: yuvaya bağlı aktif abonelik varsa 'family'
 create or replace function public.household_plan(h uuid) returns text
-language sql stable security definer set search_path = public as $$
+language sql stable security definer set search_path = public, extensions as $$
   select coalesce((
     select e.plan from household_subscriptions hs
     join entitlements e on e.user_id = hs.purchaser_id
@@ -492,6 +494,6 @@ language sql stable security definer set search_path = public as $$
 $$;
 
 create or replace function public.household_limits(h uuid) returns public.plan_limits
-language sql stable security definer set search_path = public as $$
+language sql stable security definer set search_path = public, extensions as $$
   select * from plan_limits where plan = public.household_plan(h)
 $$;

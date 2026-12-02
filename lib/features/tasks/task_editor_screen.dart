@@ -74,25 +74,25 @@ class _TaskEditorScreenState extends ConsumerState<TaskEditorScreen> {
   }
 
   void _touch(VoidCallback f) => setState(() {
-        f();
-        _dirty = true;
-      });
+    f();
+    _dirty = true;
+  });
 
   TaskSeries _series() => TaskSeries(
-        id: _original?.series.id ?? '',
-        title: _title.text.trim(),
-        description: _desc.text.trim(),
-        recurrence: _rec,
-        weekdays: _rec == Recurrence.weekdays ? (_weekdays.toList()..sort()) : const [],
-        monthDay: _rec == Recurrence.monthly ? _date.day : null,
-        dueTime: _time == null ? null : '${_time!.hour.toString().padLeft(2, '0')}:${_time!.minute.toString().padLeft(2, '0')}',
-        priority: _priority,
-        assigneeId: _assignee,
-        backupId: _backup,
-        guideId: _guide,
-        remindMinutesBefore: _remind,
-        startsOn: _date,
-      );
+    id: _original?.series.id ?? '',
+    title: _title.text.trim(),
+    description: _desc.text.trim(),
+    recurrence: _rec,
+    weekdays: _rec == Recurrence.weekdays ? (_weekdays.toList()..sort()) : const [],
+    monthDay: _rec == Recurrence.monthly ? _date.day : null,
+    dueTime: _time == null ? null : '${_time!.hour.toString().padLeft(2, '0')}:${_time!.minute.toString().padLeft(2, '0')}',
+    priority: _priority,
+    assigneeId: _assignee,
+    backupId: _backup,
+    guideId: _guide,
+    remindMinutesBefore: _remind,
+    startsOn: _date,
+  );
 
   Future<void> _save(String householdId) async {
     if (!_form.currentState!.validate()) return;
@@ -106,9 +106,12 @@ class _TaskEditorScreenState extends ConsumerState<TaskEditorScreen> {
       final g = await ref.read(guideProvider(_guide!).future);
       final canSee = g.visibility == GuideVisibility.household || g.createdBy == _assignee || g.sharedWith.contains(_assignee);
       if (!canSee && mounted) {
-        final go = await confirm(context, 'Rehber paylaşılmamış',
-            'Seçtiğin kişi bağlı rehberi göremiyor. İş atanır ama rehber içeriği otomatik açılmaz. Rehberi paylaşmak için rehberin görünürlüğünü düzenleyebilirsin.',
-            ok: 'Yine de kaydet');
+        final go = await confirm(
+          context,
+          'Rehber paylaşılmamış',
+          'Seçtiğin kişi bağlı rehberi göremiyor. İş atanır ama rehber içeriği otomatik açılmaz. Rehberi paylaşmak için rehberin görünürlüğünü düzenleyebilirsin.',
+          ok: 'Yine de kaydet',
+        );
         if (!go) return;
       }
     }
@@ -178,63 +181,69 @@ class _TaskEditorScreenState extends ConsumerState<TaskEditorScreen> {
                 validator: (v) => (v ?? '').trim().isEmpty ? 'Bir başlık yaz' : null,
                 onChanged: (_) => _dirty = true,
               ),
-              TextFormField(
-                controller: _desc,
-                maxLines: 3,
-                minLines: 1,
-                maxLength: 2000,
-                decoration: const InputDecoration(labelText: 'Açıklama (isteğe bağlı)'),
-                onChanged: (_) => _dirty = true,
-              ),
               const SectionLabelInline('Ne zaman?'),
-              Row(children: [
-                Expanded(
-                  child: OutlinedButton.icon(
-                    icon: const Icon(Icons.event_outlined),
-                    label: Text(trDate(_date, weekday: true), overflow: TextOverflow.ellipsis),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      icon: const Icon(Icons.event_outlined),
+                      label: Text(trDate(_date, weekday: true), overflow: TextOverflow.ellipsis),
+                      onPressed: () async {
+                        final d = await showDatePicker(
+                          context: context,
+                          initialDate: _date,
+                          firstDate: DateTime.now().subtract(const Duration(days: 365)),
+                          lastDate: DateTime.now().add(const Duration(days: 730)),
+                          locale: const Locale('tr'),
+                        );
+                        if (d != null) _touch(() => _date = d);
+                      },
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  OutlinedButton.icon(
+                    icon: const Icon(Icons.schedule_rounded),
+                    label: Text(_time == null ? 'Saat yok' : _time!.format(context)),
                     onPressed: () async {
-                      final d = await showDatePicker(context: context, initialDate: _date, firstDate: DateTime.now().subtract(const Duration(days: 365)), lastDate: DateTime.now().add(const Duration(days: 730)), locale: const Locale('tr'));
-                      if (d != null) _touch(() => _date = d);
+                      final t = await showTimePicker(context: context, initialTime: _time ?? const TimeOfDay(hour: 9, minute: 0));
+                      _touch(() => _time = t);
                     },
                   ),
-                ),
-                const SizedBox(width: 8),
-                OutlinedButton.icon(
-                  icon: const Icon(Icons.schedule_rounded),
-                  label: Text(_time == null ? 'Saat yok' : _time!.format(context)),
-                  onPressed: () async {
-                    final t = await showTimePicker(context: context, initialTime: _time ?? const TimeOfDay(hour: 9, minute: 0));
-                    _touch(() => _time = t);
-                  },
-                ),
-              ]),
+                ],
+              ),
               const SectionLabelInline('Tekrar'),
-              Wrap(spacing: 8, runSpacing: 8, children: [
-                for (final r in Recurrence.values)
-                  ChoiceChip(
-                    label: Text(switch (r) { Recurrence.once => 'Tek sefer', Recurrence.daily => 'Her gün', Recurrence.weekdays => 'Seçili günler', Recurrence.weekly => 'Her hafta', Recurrence.monthly => 'Her ay' }),
-                    selected: _rec == r,
-                    onSelected: (_) => _touch(() => _rec = r),
-                  ),
-              ]),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final r in Recurrence.values)
+                    ChoiceChip(
+                      label: Text(switch (r) {
+                        Recurrence.once => 'Tek sefer',
+                        Recurrence.daily => 'Her gün',
+                        Recurrence.weekdays => 'Seçili günler',
+                        Recurrence.weekly => 'Her hafta',
+                        Recurrence.monthly => 'Her ay',
+                      }),
+                      selected: _rec == r,
+                      onSelected: (_) => _touch(() => _rec = r),
+                    ),
+                ],
+              ),
               if (_rec == Recurrence.weekdays) ...[
                 const SizedBox(height: 10),
-                Wrap(spacing: 6, children: [
-                  for (var d = 1; d <= 7; d++)
-                    FilterChip(
-                      label: Text(weekdayShort[d - 1]),
-                      selected: _weekdays.contains(d),
-                      onSelected: (v) => _touch(() => v ? _weekdays.add(d) : _weekdays.remove(d)),
-                    ),
-                ]),
+                Wrap(
+                  spacing: 6,
+                  children: [
+                    for (var d = 1; d <= 7; d++)
+                      FilterChip(label: Text(weekdayShort[d - 1]), selected: _weekdays.contains(d), onSelected: (v) => _touch(() => v ? _weekdays.add(d) : _weekdays.remove(d))),
+                  ],
+                ),
               ],
               if (_rec != Recurrence.once)
                 Padding(
                   padding: const EdgeInsets.only(top: 10),
-                  child: Text(
-                    '${recurrenceLabel(preview)}${next != null ? ' · Sonraki: ${trDate(next)}' : ''}',
-                    style: context.t.bodySmall,
-                  ),
+                  child: Text('${recurrenceLabel(preview)}${next != null ? ' · Sonraki: ${trDate(next)}' : ''}', style: context.t.bodySmall),
                 ),
               const SectionLabelInline('Kim yapacak?'),
               DropdownButtonFormField<String?>(
@@ -247,46 +256,66 @@ class _TaskEditorScreenState extends ConsumerState<TaskEditorScreen> {
                 ],
                 onChanged: (v) => _touch(() => _assignee = v),
               ),
-              const SizedBox(height: 10),
-              DropdownButtonFormField<String?>(
-                initialValue: members.any((m) => m.userId == _backup) ? _backup : null,
-                isExpanded: true,
-                decoration: const InputDecoration(labelText: 'Yedek kişi (isteğe bağlı)'),
-                items: [
-                  const DropdownMenuItem(value: null, child: Text('Yok')),
-                  for (final m in members.where((m) => m.userId != _assignee)) DropdownMenuItem(value: m.userId, child: Text(m.name)),
+              const SizedBox(height: 8),
+              MoreOptions(
+                title: 'Daha fazla seçenek (not, yedek kişi, hatırlatma…)',
+                initiallyExpanded: widget.guideId != null || _original != null && (_desc.text.isNotEmpty || _backup != null || _guide != null || _remind != null),
+                children: [
+                  TextFormField(
+                    controller: _desc,
+                    maxLines: 3,
+                    minLines: 1,
+                    maxLength: 2000,
+                    decoration: const InputDecoration(labelText: 'Açıklama (isteğe bağlı)'),
+                    onChanged: (_) => _dirty = true,
+                  ),
+                  DropdownButtonFormField<String?>(
+                    initialValue: members.any((m) => m.userId == _backup) ? _backup : null,
+                    isExpanded: true,
+                    decoration: const InputDecoration(labelText: 'Yedek kişi (isteğe bağlı)'),
+                    items: [
+                      const DropdownMenuItem(value: null, child: Text('Yok')),
+                      for (final m in members.where((m) => m.userId != _assignee)) DropdownMenuItem(value: m.userId, child: Text(m.name)),
+                    ],
+                    onChanged: (v) => _touch(() => _backup = v),
+                  ),
+                  const SizedBox(height: 14),
+                  Wrap(
+                    spacing: 8,
+                    children: [
+                      for (final p in [0, 1, 2]) ChoiceChip(label: Text(['Düşük', 'Normal', 'Yüksek'][p]), selected: _priority == p, onSelected: (_) => _touch(() => _priority = p)),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  DropdownButtonFormField<String?>(
+                    initialValue: guides.any((g) => g.id == _guide) ? _guide : null,
+                    isExpanded: true,
+                    decoration: const InputDecoration(labelText: 'Bağlı rehber (isteğe bağlı)'),
+                    items: [
+                      const DropdownMenuItem(value: null, child: Text('Yok')),
+                      for (final g in guides)
+                        DropdownMenuItem(
+                          value: g.id,
+                          child: Text(g.title, overflow: TextOverflow.ellipsis),
+                        ),
+                    ],
+                    onChanged: (v) => _touch(() => _guide = v),
+                  ),
+                  const SizedBox(height: 10),
+                  DropdownButtonFormField<int?>(
+                    initialValue: _remind,
+                    isExpanded: true,
+                    decoration: InputDecoration(labelText: 'Hatırlatma', helperText: _time == null && _remind != null ? 'Saat seçilmediği için hatırlatma sabah 09.00\'da gelir.' : null),
+                    items: const [
+                      DropdownMenuItem(value: null, child: Text('Yok')),
+                      DropdownMenuItem(value: 0, child: Text('Zamanında')),
+                      DropdownMenuItem(value: 30, child: Text('30 dk önce')),
+                      DropdownMenuItem(value: 120, child: Text('2 saat önce')),
+                      DropdownMenuItem(value: 1440, child: Text('1 gün önce')),
+                    ],
+                    onChanged: (v) => _touch(() => _remind = v),
+                  ),
                 ],
-                onChanged: (v) => _touch(() => _backup = v),
-              ),
-              const SectionLabelInline('Ayrıntılar'),
-              Wrap(spacing: 8, children: [
-                for (final p in [0, 1, 2])
-                  ChoiceChip(label: Text(['Düşük', 'Normal', 'Yüksek'][p]), selected: _priority == p, onSelected: (_) => _touch(() => _priority = p)),
-              ]),
-              const SizedBox(height: 10),
-              DropdownButtonFormField<String?>(
-                initialValue: guides.any((g) => g.id == _guide) ? _guide : null,
-                isExpanded: true,
-                decoration: const InputDecoration(labelText: 'Bağlı rehber (isteğe bağlı)'),
-                items: [
-                  const DropdownMenuItem(value: null, child: Text('Yok')),
-                  for (final g in guides) DropdownMenuItem(value: g.id, child: Text(g.title, overflow: TextOverflow.ellipsis)),
-                ],
-                onChanged: (v) => _touch(() => _guide = v),
-              ),
-              const SizedBox(height: 10),
-              DropdownButtonFormField<int?>(
-                initialValue: _remind,
-                isExpanded: true,
-                decoration: InputDecoration(labelText: 'Hatırlatma', helperText: _time == null && _remind != null ? 'Saat seçilmediği için hatırlatma sabah 09.00\'da gelir.' : null),
-                items: const [
-                  DropdownMenuItem(value: null, child: Text('Yok')),
-                  DropdownMenuItem(value: 0, child: Text('Zamanında')),
-                  DropdownMenuItem(value: 30, child: Text('30 dk önce')),
-                  DropdownMenuItem(value: 120, child: Text('2 saat önce')),
-                  DropdownMenuItem(value: 1440, child: Text('1 gün önce')),
-                ],
-                onChanged: (v) => _touch(() => _remind = v),
               ),
               const SizedBox(height: 28),
               BusyButton(label: 'Kaydet', onPressed: () => _save(h.id)),
@@ -303,7 +332,7 @@ class SectionLabelInline extends StatelessWidget {
   final String text;
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(top: 20, bottom: 10),
-        child: Semantics(header: true, child: Text(text.toUpperCase(), style: context.t.labelMedium)),
-      );
+    padding: const EdgeInsets.only(top: 20, bottom: 10),
+    child: Semantics(header: true, child: Text(text.toUpperCase(), style: context.t.labelMedium)),
+  );
 }

@@ -86,12 +86,10 @@ void showAddSheet(BuildContext context) {
         child: SingleChildScrollView(
           padding: const EdgeInsets.only(bottom: 12),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const SectionLabel('Yeni rehber'),
-            item(Icons.edit_note_rounded, 'Yazarak', 'Adım adım kendin yaz', '/guide/new'),
-            item(Icons.mic_none_rounded, 'Sesle anlat', 'Anlat, metne dönüşsün, sen düzelt', '/guide/voice'),
-            item(Icons.dashboard_customize_outlined, 'Şablondan başla', 'Hazır bir yapıyla başla', '/guide/new?template=pick'),
-            const SectionLabel('Yeni iş'),
-            item(Icons.add_task_rounded, 'İş ekle', 'Sorumlu, tarih ve tekrar belirle', '/task/new'),
+            const SectionLabel('Ne eklemek istersin?'),
+            item(Icons.edit_note_rounded, 'Rehber yaz', 'Bir işin nasıl yapıldığını adım adım yaz', '/guide/new'),
+            item(Icons.mic_none_rounded, 'Sesle anlat', 'Konuş, metne dönüşsün', '/guide/voice'),
+            item(Icons.add_task_rounded, 'İş ekle', 'Kim, ne zaman yapacak?', '/task/new'),
           ]),
         ),
       );

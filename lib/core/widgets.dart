@@ -315,3 +315,24 @@ Future<bool> confirm(BuildContext context, String title, String body, {String ok
       ),
     ) ??
     false;
+
+/// İsteğe bağlı alanları varsayılan olarak gizler; formlar ilk bakışta sade kalır.
+class MoreOptions extends StatelessWidget {
+  const MoreOptions({super.key, required this.children, this.title = 'Daha fazla seçenek', this.initiallyExpanded = false});
+  final List<Widget> children;
+  final String title;
+  final bool initiallyExpanded;
+
+  @override
+  Widget build(BuildContext context) => Theme(
+        data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+        child: ExpansionTile(
+          initiallyExpanded: initiallyExpanded,
+          tilePadding: EdgeInsets.zero,
+          childrenPadding: const EdgeInsets.only(bottom: 8),
+          expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
+          title: Text(title, style: context.t.titleSmall?.copyWith(color: context.c.label)),
+          children: children,
+        ),
+      );
+}

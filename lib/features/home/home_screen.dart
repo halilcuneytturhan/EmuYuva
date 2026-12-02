@@ -121,7 +121,6 @@ class _HomeBody extends ConsumerWidget {
     final guides = ref.watch(guidesProvider(h.id));
     final handovers = ref.watch(handoversProvider(h.id)).value ?? const [];
     final trials = ref.watch(trialsProvider(h.id)).value ?? const [];
-    final activity = ref.watch(activityProvider(h.id)).value ?? const [];
     final members = ref.watch(membersProvider(h.id)).value ?? const [];
     final today = DateTime.now();
     String nameOf(String? id) => members.where((m) => m.userId == id).map((m) => m.name).firstOrNull ?? 'Biri';
@@ -247,22 +246,6 @@ class _HomeBody extends ConsumerWidget {
           ),
         ),
 
-        if (activity.isNotEmpty) ...[
-          const SliverToBoxAdapter(child: SectionLabel('Son değişiklikler')),
-          SliverList.builder(
-            itemCount: activity.take(6).length,
-            itemBuilder: (context, i) {
-              final a = activity[i];
-              return ListTile(
-                dense: true,
-                contentPadding: const EdgeInsets.symmetric(horizontal: kSide),
-                leading: Avatar(nameOf(a.actorId), size: 30),
-                title: Text('${a.actorId == me ? 'Sen' : nameOf(a.actorId)} · ${a.summary.toLowerCase()}'),
-                trailing: Text(trRelative(a.createdAt, DateTime.now()), style: context.t.bodySmall),
-              );
-            },
-          ),
-        ],
         SliverToBoxAdapter(child: SizedBox(height: GlassNavBar.reservedHeight(context) + 16)),
       ]),
     );
@@ -270,10 +253,10 @@ class _HomeBody extends ConsumerWidget {
 
   List<Widget> _taskSections(BuildContext context, WidgetRef ref, List<TaskItem> all, String? me, DateTime today, Household h) {
     final open = all.where((t) => !t.isClosed).toList();
-    final mineToday = open.where((t) => t.assigneeId == me && t.isToday(today)).toList();
-    final overdue = open.where((t) => t.isOverdue(today) && (t.assigneeId == me || t.assigneeId == null)).toList();
-    final upcoming = open.where((t) => t.dueOn.isAfter(dateOnly(today)) && t.dueOn.isBefore(today.add(const Duration(days: 7)))).take(5).toList();
-    final unassigned = open.where((t) => t.assigneeId == null && !t.isOverdue(today)).toList();
+    // Tek liste: bugün ve geciken, bana ait olanlar. Sahipsiz işler ayrıca.
+    final today_ = open.where((t) => t.assigneeId == me && (t.isToday(today) || t.isOverdue(today))).toList()
+      ..sort((a, b) => a.dueOn.compareTo(b.dueOn));
+    final unassigned = open.where((t) => t.assigneeId == null && !t.dueOn.isAfter(today.add(const Duration(days: 7)))).toList();
 
     Widget section(String label, List<TaskItem> items) => SliverMainAxisGroup(slivers: [
           SliverToBoxAdapter(child: SectionLabel(label)),
@@ -281,17 +264,16 @@ class _HomeBody extends ConsumerWidget {
         ]);
 
     return [
-      if (mineToday.isEmpty && overdue.isEmpty)
+      if (today_.isEmpty)
         SliverToBoxAdapter(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(kSide, 18, kSide, 0),
-            child: Text(open.isEmpty ? 'Henüz iş yok. Tekrarlayan bir işi eklemek için + düğmesine dokun.' : 'Bugün sana ait iş yok.', style: context.t.bodyMedium?.copyWith(color: context.c.muted)),
+            child: Text(open.isEmpty ? 'Henüz iş yok. Eklemek için + düğmesine dokun.' : 'Bugün sana ait iş yok.', style: context.t.bodyMedium?.copyWith(color: context.c.muted)),
           ),
-        ),
-      if (mineToday.isNotEmpty) section('Bugün sende', mineToday),
-      if (overdue.isNotEmpty) section('Geciken', overdue),
-      if (unassigned.isNotEmpty) section('Sorumlusu yok · yeniden ata', unassigned),
-      if (upcoming.isNotEmpty) section('Yaklaşan', upcoming),
+        )
+      else
+        section('Bugün', today_),
+      if (unassigned.isNotEmpty) section('Kimse üstlenmedi', unassigned),
     ];
   }
 }

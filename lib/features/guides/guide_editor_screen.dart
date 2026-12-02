@@ -115,17 +115,20 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
       useRootNavigator: true,
       builder: (c) => SafeArea(
         child: SingleChildScrollView(
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            const SectionLabel('Bir şablon seç'),
-            for (final t in guideTemplates)
-              ListTile(
-                contentPadding: const EdgeInsets.symmetric(horizontal: kSide),
-                title: Text(t.title, style: c.t.titleMedium),
-                subtitle: Text(t.hint, style: c.t.bodySmall),
-                trailing: const Icon(Icons.chevron_right_rounded),
-                onTap: () => Navigator.pop(c, t),
-              ),
-          ]),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const SectionLabel('Bir şablon seç'),
+              for (final t in guideTemplates)
+                ListTile(
+                  contentPadding: const EdgeInsets.symmetric(horizontal: kSide),
+                  title: Text(t.title, style: c.t.titleMedium),
+                  subtitle: Text(t.hint, style: c.t.bodySmall),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => Navigator.pop(c, t),
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -152,29 +155,35 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
   }
 
   Guide _build(String householdId) => Guide(
-        id: _id,
-        householdId: householdId,
-        title: _title.text.trim(),
-        summary: _summary.text.trim(),
-        category: _category,
-        steps: [for (final c in _steps) if (c.text.trim().isNotEmpty) c.text.trim()],
-        locationHint: _location.text.trim(),
-        contactName: _contactName.text.trim(),
-        contactPhone: _contactPhone.text.trim(),
-        tags: _tags.text.split(',').map((t) => t.trim().replaceAll('#', '')).where((t) => t.isNotEmpty).toSet().toList(),
-        visibility: _visibility,
-        sharedWith: _visibility == GuideVisibility.selected ? _sharedWith.toList() : const [],
-        createdBy: _original?.createdBy,
-        version: _original?.version ?? 0,
-      );
+    id: _id,
+    householdId: householdId,
+    title: _title.text.trim(),
+    summary: _summary.text.trim(),
+    category: _category,
+    steps: [
+      for (final c in _steps)
+        if (c.text.trim().isNotEmpty) c.text.trim(),
+    ],
+    locationHint: _location.text.trim(),
+    contactName: _contactName.text.trim(),
+    contactPhone: _contactPhone.text.trim(),
+    tags: _tags.text.split(',').map((t) => t.trim().replaceAll('#', '')).where((t) => t.isNotEmpty).toSet().toList(),
+    visibility: _visibility,
+    sharedWith: _visibility == GuideVisibility.selected ? _sharedWith.toList() : const [],
+    createdBy: _original?.createdBy,
+    version: _original?.version ?? 0,
+  );
 
   Future<void> _save(String householdId, {int? forceVersion}) async {
     if (!_form.currentState!.validate()) return;
     final g = _build(householdId);
     if (looksSensitive('${g.title} ${g.summary} ${g.steps.join(' ')}') && forceVersion == null) {
-      final go = await confirm(context, 'Hassas bilgi olabilir',
-          'Bu rehberde şifre, parola ya da kart bilgisine benzeyen bir şey var. EmuYuva bir parola yöneticisi değildir; bu tür bilgileri güvenli bir parola yöneticisinde saklamanı öneririz.',
-          ok: 'Yine de kaydet');
+      final go = await confirm(
+        context,
+        'Hassas bilgi olabilir',
+        'Bu rehberde şifre, parola ya da kart bilgisine benzeyen bir şey var. EmuYuva bir parola yöneticisi değildir; bu tür bilgileri güvenli bir parola yöneticisinde saklamanı öneririz.',
+        ok: 'Yine de kaydet',
+      );
       if (!go) return;
     }
     final repo = ref.read(repoProvider);
@@ -188,11 +197,17 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
       final approved = List<Map<String, dynamic>>.from(widget.draft?['approved_tasks'] ?? const []);
       if (approved.isNotEmpty && widget.guideId == null && _original == null) {
         for (final t in approved) {
-          await repo.createTask(householdId, TaskSeries(
-            id: '', title: t['title'] as String, guideId: res.id, assigneeId: repo.currentUserId,
-            recurrence: Recurrence.values.firstWhere((r) => r.name == t['recurrence'], orElse: () => Recurrence.once),
-            startsOn: dateOnly(DateTime.parse(t['starts_on'] as String)),
-          ));
+          await repo.createTask(
+            householdId,
+            TaskSeries(
+              id: '',
+              title: t['title'] as String,
+              guideId: res.id,
+              assigneeId: repo.currentUserId,
+              recurrence: Recurrence.values.firstWhere((r) => r.name == t['recurrence'], orElse: () => Recurrence.once),
+              startsOn: dateOnly(DateTime.parse(t['starts_on'] as String)),
+            ),
+          );
         }
         widget.draft!['approved_tasks'] = const [];
       }
@@ -231,21 +246,24 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
       builder: (c) => SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(kSide, 0, kSide, kSide),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text('Bu rehber sen düzenlerken değişti', style: c.t.headlineSmall),
-            const SizedBox(height: 12),
-            Text('SENİN SÜRÜMÜN', style: c.t.labelMedium),
-            Text('${mine.title}\n${mine.steps.asMap().entries.map((e) => '${e.key + 1}. ${e.value}').join('\n')}'),
-            const SizedBox(height: 12),
-            Text('GÜNCEL SÜRÜM (${latest.version})', style: c.t.labelMedium),
-            Text('${latest.title}\n${latest.steps.asMap().entries.map((e) => '${e.key + 1}. ${e.value}').join('\n')}'),
-            const SizedBox(height: 18),
-            FilledButton(onPressed: () => Navigator.pop(c, 'mine'), child: const Text('Benim sürümümü kaydet')),
-            const SizedBox(height: 8),
-            OutlinedButton(onPressed: () => Navigator.pop(c, 'theirs'), child: const Text('Güncel sürümü aç, değişikliklerimi bırak')),
-            const SizedBox(height: 8),
-            OutlinedButton(onPressed: () => Navigator.pop(c, 'copy'), child: const Text('Benimkini ayrı rehber olarak kaydet')),
-          ]),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('Bu rehber sen düzenlerken değişti', style: c.t.headlineSmall),
+              const SizedBox(height: 12),
+              Text('SENİN SÜRÜMÜN', style: c.t.labelMedium),
+              Text('${mine.title}\n${mine.steps.asMap().entries.map((e) => '${e.key + 1}. ${e.value}').join('\n')}'),
+              const SizedBox(height: 12),
+              Text('GÜNCEL SÜRÜM (${latest.version})', style: c.t.labelMedium),
+              Text('${latest.title}\n${latest.steps.asMap().entries.map((e) => '${e.key + 1}. ${e.value}').join('\n')}'),
+              const SizedBox(height: 18),
+              FilledButton(onPressed: () => Navigator.pop(c, 'mine'), child: const Text('Benim sürümümü kaydet')),
+              const SizedBox(height: 8),
+              OutlinedButton(onPressed: () => Navigator.pop(c, 'theirs'), child: const Text('Güncel sürümü aç, değişikliklerimi bırak')),
+              const SizedBox(height: 8),
+              OutlinedButton(onPressed: () => Navigator.pop(c, 'copy'), child: const Text('Benimkini ayrı rehber olarak kaydet')),
+            ],
+          ),
         ),
       ),
     );
@@ -326,12 +344,22 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
               if (_openQuestions.isNotEmpty) ...[
                 BandCard(
                   band: Band.gold,
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    const Text('NETLEŞTİRİLECEKLER', style: TextStyle(fontFamily: mono, fontWeight: FontWeight.w700, fontSize: 11.5, letterSpacing: 1.2)),
-                    const SizedBox(height: 6),
-                    const Text('Taslakta tahmin yapılmadı; bu soruların cevabını adımlara sen ekle:'),
-                    for (final q in _openQuestions) Padding(padding: const EdgeInsets.only(top: 6), child: Text('• $q', style: const TextStyle(fontWeight: FontWeight.w600))),
-                  ]),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'NETLEŞTİRİLECEKLER',
+                        style: TextStyle(fontFamily: mono, fontWeight: FontWeight.w700, fontSize: 11.5, letterSpacing: 1.2),
+                      ),
+                      const SizedBox(height: 6),
+                      const Text('Taslakta tahmin yapılmadı; bu soruların cevabını adımlara sen ekle:'),
+                      for (final q in _openQuestions)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 6),
+                          child: Text('• $q', style: const TextStyle(fontWeight: FontWeight.w600)),
+                        ),
+                    ],
+                  ),
                 ),
                 const SizedBox(height: 16),
               ],
@@ -341,13 +369,6 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
                 textCapitalization: TextCapitalization.sentences,
                 decoration: const InputDecoration(labelText: 'Başlık', hintText: 'Örn. Kombi basıncı düşerse'),
                 validator: (v) => (v ?? '').trim().isEmpty ? 'Bir başlık yaz' : null,
-              ),
-              TextFormField(controller: _summary, maxLength: 600, minLines: 1, maxLines: 3, decoration: const InputDecoration(labelText: 'Kısa açıklama (isteğe bağlı)')),
-              DropdownButtonFormField<String>(
-                initialValue: _category,
-                decoration: const InputDecoration(labelText: 'Kategori'),
-                items: [for (final e in guideCategories.entries) DropdownMenuItem(value: e.key, child: Text(e.value))],
-                onChanged: (v) => setState(() => _category = v ?? 'genel'),
               ),
               const SectionLabelInline('Adımlar'),
               ReorderableListView(
@@ -363,27 +384,33 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
                     Padding(
                       key: ObjectKey(_steps[i]),
                       padding: const EdgeInsets.only(bottom: 10),
-                      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        ReorderableDragStartListener(
-                          index: i,
-                          child: Semantics(label: 'Adım ${i + 1}, sürükleyerek taşı', child: const Padding(padding: EdgeInsets.fromLTRB(0, 14, 8, 0), child: Icon(Icons.drag_indicator_rounded))),
-                        ),
-                        Expanded(
-                          child: TextFormField(
-                            controller: _steps[i],
-                            minLines: 1,
-                            maxLines: 5,
-                            maxLength: 2000,
-                            textCapitalization: TextCapitalization.sentences,
-                            decoration: InputDecoration(labelText: 'Adım ${i + 1}', counterText: ''),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          ReorderableDragStartListener(
+                            index: i,
+                            child: Semantics(
+                              label: 'Adım ${i + 1}, sürükleyerek taşı',
+                              child: const Padding(padding: EdgeInsets.fromLTRB(0, 14, 8, 0), child: Icon(Icons.drag_indicator_rounded)),
+                            ),
                           ),
-                        ),
-                        IconButton(
-                          tooltip: 'Adım ${i + 1}\'i sil',
-                          icon: const Icon(Icons.remove_circle_outline_rounded),
-                          onPressed: _steps.length == 1 ? null : () => setState(() => _steps.removeAt(i).dispose()),
-                        ),
-                      ]),
+                          Expanded(
+                            child: TextFormField(
+                              controller: _steps[i],
+                              minLines: 1,
+                              maxLines: 5,
+                              maxLength: 2000,
+                              textCapitalization: TextCapitalization.sentences,
+                              decoration: InputDecoration(labelText: 'Adım ${i + 1}', counterText: ''),
+                            ),
+                          ),
+                          IconButton(
+                            tooltip: 'Adım ${i + 1}\'i sil',
+                            icon: const Icon(Icons.remove_circle_outline_rounded),
+                            onPressed: _steps.length == 1 ? null : () => setState(() => _steps.removeAt(i).dispose()),
+                          ),
+                        ],
+                      ),
                     ),
                 ],
               ),
@@ -391,21 +418,63 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
                 alignment: Alignment.centerLeft,
                 child: TextButton.icon(icon: const Icon(Icons.add_rounded), label: const Text('Adım ekle'), onPressed: () => setState(() => _steps.add(TextEditingController()))),
               ),
-              const SectionLabelInline('Ayrıntılar (isteğe bağlı)'),
-              TextFormField(controller: _location, maxLength: 400, minLines: 1, maxLines: 3, decoration: const InputDecoration(labelText: 'Konum tarifi', hintText: 'Örn. Mutfak, buzdolabının sağındaki dolap')),
-              TextFormField(controller: _contactName, decoration: const InputDecoration(labelText: 'İlgili kişi')),
-              const SizedBox(height: 10),
-              TextFormField(controller: _contactPhone, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'Telefon')),
-              const SizedBox(height: 10),
-              TextFormField(controller: _tags, decoration: const InputDecoration(labelText: 'Etiketler', hintText: 'virgülle ayır: mutfak, kış')),
-              const SectionLabelInline('Ekler'),
-              Wrap(spacing: 8, runSpacing: 8, children: [
-                for (final f in _files) InputChip(label: Text(f.name), onDeleted: () => setState(() => _files.remove(f))),
-                ActionChip(avatar: const Icon(Icons.photo_camera_outlined, size: 18), label: const Text('Fotoğraf çek'), onPressed: () => _addPhoto(ImageSource.camera)),
-                ActionChip(avatar: const Icon(Icons.photo_library_outlined, size: 18), label: const Text('Galeriden'), onPressed: () => _addPhoto(ImageSource.gallery)),
-                ActionChip(avatar: const Icon(Icons.picture_as_pdf_outlined, size: 18), label: const Text('PDF'), onPressed: _addPdf),
-              ]),
-              Padding(padding: const EdgeInsets.only(top: 6), child: Text('Fotoğraflardaki konum bilgisi yüklemeden önce kaldırılır. En fazla 15 MB.', style: context.t.bodySmall)),
+              MoreOptions(
+                title: 'Daha fazla (fotoğraf, konum, kişi, etiket…)',
+                initiallyExpanded: _files.isNotEmpty || _summary.text.isNotEmpty || _location.text.isNotEmpty || _contactName.text.isNotEmpty || _contactPhone.text.isNotEmpty || _tags.text.isNotEmpty,
+                children: [
+                  TextFormField(
+                    controller: _summary,
+                    maxLength: 600,
+                    minLines: 1,
+                    maxLines: 3,
+                    decoration: const InputDecoration(labelText: 'Kısa açıklama (isteğe bağlı)'),
+                  ),
+                  DropdownButtonFormField<String>(
+                    initialValue: _category,
+                    decoration: const InputDecoration(labelText: 'Kategori'),
+                    items: [for (final e in guideCategories.entries) DropdownMenuItem(value: e.key, child: Text(e.value))],
+                    onChanged: (v) => setState(() => _category = v ?? 'genel'),
+                  ),
+                  const SizedBox(height: 10),
+                  TextFormField(
+                    controller: _location,
+                    maxLength: 400,
+                    minLines: 1,
+                    maxLines: 3,
+                    decoration: const InputDecoration(labelText: 'Konum tarifi', hintText: 'Örn. Mutfak, buzdolabının sağındaki dolap'),
+                  ),
+                  TextFormField(
+                    controller: _contactName,
+                    decoration: const InputDecoration(labelText: 'İlgili kişi'),
+                  ),
+                  const SizedBox(height: 10),
+                  TextFormField(
+                    controller: _contactPhone,
+                    keyboardType: TextInputType.phone,
+                    decoration: const InputDecoration(labelText: 'Telefon'),
+                  ),
+                  const SizedBox(height: 10),
+                  TextFormField(
+                    controller: _tags,
+                    decoration: const InputDecoration(labelText: 'Etiketler', hintText: 'virgülle ayır: mutfak, kış'),
+                  ),
+                  const SizedBox(height: 14),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final f in _files) InputChip(label: Text(f.name), onDeleted: () => setState(() => _files.remove(f))),
+                      ActionChip(avatar: const Icon(Icons.photo_camera_outlined, size: 18), label: const Text('Fotoğraf çek'), onPressed: () => _addPhoto(ImageSource.camera)),
+                      ActionChip(avatar: const Icon(Icons.photo_library_outlined, size: 18), label: const Text('Galeriden'), onPressed: () => _addPhoto(ImageSource.gallery)),
+                      ActionChip(avatar: const Icon(Icons.picture_as_pdf_outlined, size: 18), label: const Text('PDF'), onPressed: _addPdf),
+                    ],
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Text('Fotoğraflardaki konum bilgisi yüklemeden önce kaldırılır. En fazla 15 MB.', style: context.t.bodySmall),
+                  ),
+                ],
+              ),
               const SectionLabelInline('Kimler görebilir?'),
               if (!canChangeVisibility)
                 Text('Görünürlüğü yalnızca rehberi oluşturan kişi değiştirebilir.', style: context.t.bodySmall)
@@ -416,11 +485,13 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
                     _visibility = v!;
                     _dirty = true;
                   }),
-                  child: const Column(children: [
-                    RadioListTile(contentPadding: EdgeInsets.zero, value: GuideVisibility.household, title: Text('Yuvadaki herkes')),
-                    RadioListTile(contentPadding: EdgeInsets.zero, value: GuideVisibility.selected, title: Text('Seçtiğim üyeler')),
-                    RadioListTile(contentPadding: EdgeInsets.zero, value: GuideVisibility.private, title: Text('Sadece ben'), subtitle: Text('Yuva sahibi ve yöneticiler de göremez.')),
-                  ]),
+                  child: const Column(
+                    children: [
+                      RadioListTile(contentPadding: EdgeInsets.zero, value: GuideVisibility.household, title: Text('Yuvadaki herkes')),
+                      RadioListTile(contentPadding: EdgeInsets.zero, value: GuideVisibility.selected, title: Text('Seçtiğim kişiler')),
+                      RadioListTile(contentPadding: EdgeInsets.zero, value: GuideVisibility.private, title: Text('Sadece ben'), subtitle: Text('Yuva sahibi ve yöneticiler de göremez.')),
+                    ],
+                  ),
                 ),
                 if (_visibility == GuideVisibility.selected)
                   for (final m in members)
@@ -440,4 +511,3 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
     );
   }
 }
-

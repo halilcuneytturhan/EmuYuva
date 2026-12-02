@@ -85,11 +85,6 @@ class _GuidesScreenState extends ConsumerState<GuidesScreen> {
                               _archived = false;
                             })),
                       ),
-                      for (final e in guideCategories.entries)
-                        Padding(
-                          padding: const EdgeInsets.only(right: 8),
-                          child: ChoiceChip(label: Text(e.value), selected: _category == e.key, onSelected: (s) => setState(() => _category = s ? e.key : null)),
-                        ),
                       ChoiceChip(label: const Text('Arşiv'), selected: _archived, onSelected: (s) => setState(() => _archived = s)),
                     ],
                   ),

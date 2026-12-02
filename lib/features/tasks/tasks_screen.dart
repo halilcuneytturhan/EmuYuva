@@ -61,7 +61,7 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
                     scrollDirection: Axis.horizontal,
                     padding: const EdgeInsets.fromLTRB(kSide, 10, kSide, 0),
                     children: [
-                      for (final f in TaskFilter.values)
+                      for (final f in const [TaskFilter.mine, TaskFilter.all, TaskFilter.overdue])
                         Padding(
                           padding: const EdgeInsets.only(right: 8),
                           child: ChoiceChip(label: Text(_labels[f]!), selected: _filter == f, onSelected: (_) => setState(() => _filter = f)),

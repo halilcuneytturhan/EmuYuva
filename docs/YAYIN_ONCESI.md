@@ -1,5 +1,14 @@
 # Yayın öncesi ve dış kurulum listesi
 
+## Kısa yol (sırasıyla)
+1. supabase.com'da proje aç → `supabase link` → `supabase db push` → `supabase functions deploy ...` (README).
+2. `config/app_config.json`: `SUPABASE_URL` ve `SUPABASE_ANON_KEY` (herkese açık anahtar) yaz, commit et.
+3. App Store Connect'te `com.emuyuva.app` uygulama kaydı; Codemagic'te `ios-app-store` workflow'u → TestFlight.
+4. Mağaza metni, ekran görüntüleri, App Privacy, inceleme notları: `docs/store/`.
+5. GitHub → Settings → Pages: kaynak `/docs` klasörü → gizlilik/koşullar/destek adresleri yayına girer.
+6. İsteğe bağlı: RevenueCat anahtarları (abonelik görünür olur), `AI_ENABLED=true` + sunucu anahtarları (sesle anlatma görünür olur), Firebase (aileler arası bildirim).
+
+
 Bu listedekiler kodla çözülemeyen, hesap / anahtar / hukuki bilgi gerektiren adımlardır.
 
 ## 1. Gerçek şirket ve iletişim bilgileri (tek yer)

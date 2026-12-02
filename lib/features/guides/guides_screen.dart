@@ -160,7 +160,7 @@ class _GuideTile extends StatelessWidget {
       ]),
       subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(
-          [guideCategories[guide.category] ?? 'Genel', '${guide.steps.length} adım', if (guide.updatedAt != null) '${editor ?? ''} ${trRelative(guide.updatedAt!, DateTime.now())}'.trim()].join(' · '),
+          [guideCategories[guide.category] ?? 'Genel', '${guide.steps.length} adım', if (guide.updatedAt != null) [?editor, trRelative(guide.updatedAt!, DateTime.now())].join(', ')].join(' · '),
           style: context.t.bodySmall,
         ),
         if (guide.tags.isNotEmpty)

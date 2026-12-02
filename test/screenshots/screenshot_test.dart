@@ -39,9 +39,10 @@ Future<void> _loadFonts() async {
 void main() {
   setUpAll(_loadFonts);
 
-  Future<void> shot(WidgetTester tester, String name, Brightness b, String route) async {
-    tester.view.physicalSize = const Size(390 * 2, 844 * 2);
-    tester.view.devicePixelRatio = 2;
+  Future<void> shot(WidgetTester tester, String name, Brightness b, String route, {bool store = false}) async {
+    // store: App Store 6.9" (1290x2796) boyutu
+    tester.view.physicalSize = store ? const Size(1290, 2796) : const Size(390 * 2, 844 * 2);
+    tester.view.devicePixelRatio = store ? 3 : 2;
     addTearDown(tester.view.reset);
     final container = ProviderContainer(overrides: [
       localStoreProvider.overrideWithValue(LocalStore(NativeDatabase.memory())),
@@ -64,6 +65,10 @@ void main() {
   testWidgets('yuvam koyu', (t) => shot(t, 'home_dark', Brightness.dark, '/home'));
   testWidgets('rehberler', (t) => shot(t, 'guides', Brightness.light, '/guides'));
   testWidgets('işler', (t) => shot(t, 'tasks', Brightness.light, '/tasks'));
+
+  for (final (n, r) in [('1_yuvam', '/home'), ('2_rehberler', '/guides'), ('3_isler', '/tasks'), ('4_ailem', '/family')]) {
+    testWidgets('mağaza $n', (t) => shot(t, 'store_$n', Brightness.light, r, store: true));
+  }
 
   testWidgets('splash', (tester) async {
     tester.view.physicalSize = const Size(390 * 2, 844 * 2);

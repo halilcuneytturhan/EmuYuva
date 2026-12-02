@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/config.dart';
 import '../../app/providers.dart';
 import '../../app/theme.dart';
 import '../../core/glass_nav.dart';
@@ -88,7 +89,7 @@ void showAddSheet(BuildContext context) {
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
             const SectionLabel('Ne eklemek istersin?'),
             item(Icons.edit_note_rounded, 'Rehber yaz', 'Bir işin nasıl yapıldığını adım adım yaz', '/guide/new'),
-            item(Icons.mic_none_rounded, 'Sesle anlat', 'Konuş, metne dönüşsün', '/guide/voice'),
+            if (AppConfig.aiEnabled) item(Icons.mic_none_rounded, 'Sesle anlat', 'Konuş, metne dönüşsün', '/guide/voice'),
             item(Icons.add_task_rounded, 'İş ekle', 'Kim, ne zaman yapacak?', '/task/new'),
           ]),
         ),

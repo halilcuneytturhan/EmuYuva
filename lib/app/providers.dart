@@ -26,6 +26,12 @@ final authStateProvider = StreamProvider<Session?>((ref) {
   return auth.onAuthStateChange.map((e) => e.session);
 });
 
+/// Şifre sıfırlama bağlantısıyla dönüldüğünde true olur; yeni şifre ekranı açılır.
+final passwordRecoveryProvider = StreamProvider<bool>((ref) {
+  if (!AppConfig.hasSupabase) return Stream.value(false);
+  return Supabase.instance.client.auth.onAuthStateChange.where((e) => e.event == AuthChangeEvent.passwordRecovery).map((_) => true);
+});
+
 class DemoModeNotifier extends Notifier<bool> {
   @override
   bool build() => false;

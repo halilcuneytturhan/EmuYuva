@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../features/auth/auth_screen.dart';
+import '../features/auth/new_password_screen.dart';
 import '../features/auth/welcome_screen.dart';
 import '../features/family/family_screen.dart';
 import '../features/guides/guide_detail_screen.dart';
@@ -35,7 +36,7 @@ final routerProvider = Provider<GoRouter>((ref) {
     redirect: (context, state) {
       final mode = ref.read(appModeProvider);
       final loc = state.matchedLocation;
-      const open = ['/welcome', '/auth', '/legal'];
+      const open = ['/welcome', '/auth', '/legal', '/join'];
       if (mode == AppMode.signedOut) {
         return open.any(loc.startsWith) ? null : '/welcome';
       }
@@ -100,6 +101,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(path: 'trash', builder: (_, _) => const TrashScreen()),
         ],
       ),
+      GoRoute(path: '/new-password', parentNavigatorKey: rootNavigatorKey, builder: (_, _) => const NewPasswordScreen()),
       GoRoute(path: '/legal/:doc', builder: (_, s) => LegalScreen(doc: s.pathParameters['doc']!)),
     ],
     errorBuilder: (_, _) => const NotFoundScreen(),

@@ -81,22 +81,29 @@ class _EmuYuvaAppState extends ConsumerState<EmuYuvaApp> {
 
   /// Oturum açılınca cihaz kaydı; iş listesi değişince yerel hatırlatmalar yeniden planlanır.
   void _listenSideEffects() {
+    ref.listen(passwordRecoveryProvider, (_, next) {
+      if (next.value == true && _ready) ref.read(routerProvider).push('/new-password');
+    });
+    final hid = ref.watch(activeHouseholdProvider.select((h) => h.value?.id));
+    if (hid != null) ref.listen(tasksProvider(hid), (_, _) => _reschedule());
     ref.listen(appModeProvider, (prev, next) {
       if (next == AppMode.real) NotificationService.instance.registerDevice(ref.read(repoProvider));
     });
-    ref.listen(activeHouseholdProvider, (_, next) async {
-      final h = next.value;
-      if (h == null) return;
-      final repo = ref.read(repoProvider);
-      if (repo.isDemo) return;
-      try {
-        final tasks = await ref.read(tasksProvider(h.id).future);
-        final prefs = await repo.notificationPrefs();
-        await NotificationService.instance.rescheduleReminders(
-          tasks: tasks, me: repo.currentUserId, timezone: h.timezone, enabled: prefs['task_reminders'] != false,
-          quietStart: prefs['quiet_start'] as String?, quietEnd: prefs['quiet_end'] as String?,
-        );
-      } catch (_) {}
-    });
+    ref.listen(activeHouseholdProvider, (_, _) => _reschedule());
+  }
+
+  /// Bana atanmış işlerin yerel hatırlatmalarını yeniden planlar (iş listesi veya yuva değişince).
+  Future<void> _reschedule() async {
+    final h = ref.read(activeHouseholdProvider).value;
+    final repo = ref.read(repoProvider);
+    if (h == null || repo.isDemo) return;
+    try {
+      final tasks = await ref.read(tasksProvider(h.id).future);
+      final prefs = await repo.notificationPrefs();
+      await NotificationService.instance.rescheduleReminders(
+        tasks: tasks, me: repo.currentUserId, timezone: h.timezone, enabled: prefs['task_reminders'] != false,
+        quietStart: prefs['quiet_start'] as String?, quietEnd: prefs['quiet_end'] as String?,
+      );
+    } catch (_) {}
   }
 }

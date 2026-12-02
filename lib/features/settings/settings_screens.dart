@@ -71,7 +71,7 @@ class SettingsScreen extends ConsumerWidget {
           const SectionLabel('Yuva'),
           tile(Icons.cottage_outlined, h.name, sub: 'Aktif yuva · ${h.timezone}', onTap: h.myRole == MemberRole.owner && !demo ? () => _renameHousehold(context, ref, h) : null),
           tile(Icons.people_outline_rounded, 'Üye yönetimi', onTap: () => context.go('/family')),
-          tile(Icons.workspace_premium_outlined, 'Abonelik', sub: h.plan == 'family' ? 'EmuYuva Aile' : 'Ücretsiz', onTap: () => context.push('/settings/subscription')),
+          if (AppConfig.hasPurchases || h.plan == 'family') tile(Icons.workspace_premium_outlined, 'Abonelik', sub: h.plan == 'family' ? 'EmuYuva Aile' : 'Ücretsiz', onTap: () => context.push('/settings/subscription')),
           tile(Icons.delete_outline_rounded, 'Çöp kutusu', sub: 'Silinen rehberler 30 gün saklanır', onTap: () => context.push('/settings/trash')),
           if (h.myRole == MemberRole.owner && !demo)
             tile(Icons.delete_forever_outlined, 'Yuvayı sil', color: context.c.danger, onTap: () => _deleteHousehold(context, ref, h)),
@@ -402,7 +402,12 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
             },
             child: const Text('Aboneliği mağazada yönet'),
           ),
-          Text('Abonelik, mağaza hesabın üzerinden yönetilir ve iptal edilene kadar otomatik yenilenir. İptal ettiğinde dönem sonuna kadar haklar sürer; verilerin silinmez.', style: context.t.bodySmall),
+          Text('Abonelik, mağaza hesabın üzerinden yönetilir ve iptal edilene kadar otomatik yenilenir. Yenileme, dönem bitmeden en az 24 saat önce iptal edilmezse aynı ücretle gerçekleşir. İptal ettiğinde dönem sonuna kadar haklar sürer; verilerin silinmez.', style: context.t.bodySmall),
+          Wrap(children: [
+            TextButton(onPressed: () => context.push('/legal/terms'), child: const Text('Kullanım koşulları')),
+            TextButton(onPressed: () => context.push('/legal/privacy'), child: const Text('Gizlilik')),
+            TextButton(onPressed: () => launchUrl(Uri.parse(AppConfig.appleEula)), child: const Text('Apple standart EULA')),
+          ]),
         ],
       ]),
     );

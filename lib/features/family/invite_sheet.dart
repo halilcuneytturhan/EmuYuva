@@ -90,7 +90,7 @@ class _InviteSheetState extends ConsumerState<_InviteSheet> {
                   FilledButton.icon(
                     icon: const Icon(Icons.ios_share_rounded),
                     label: const Text('Paylaş'),
-                    onPressed: () => SharePlus.instance.share(ShareParams(text: 'EmuYuva\'da yuvamıza katıl. Uygulamada "Davetle katıl"a dokunup bu kodu gir: $_code\nKod $_days gün geçerli.')),
+                    onPressed: () => SharePlus.instance.share(ShareParams(text: 'EmuYuva\'da yuvamıza katıl!\nUygulama yüklüyse bu bağlantıya dokun: emuyuva://app/join?code=$_code\nYa da uygulamada "Davetle katıl"a dokunup kodu gir: $_code\nKod $_days gün geçerli.')),
                   ),
                   const SizedBox(height: 8),
                   OutlinedButton.icon(

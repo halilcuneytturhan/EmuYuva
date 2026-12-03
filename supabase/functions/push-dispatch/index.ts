@@ -54,6 +54,7 @@ Deno.serve(async (req) => {
       if (!count) { await db.from("notification_outbox").update({ sent_at: new Date().toISOString() }).eq("id", n.id); continue; }
     }
     const { data: devices } = await db.from("devices").select("push_token").eq("user_id", n.user_id);
+    let retry = false;
     for (const d of devices ?? []) {
       // Kilit ekranında hassas içerik yok: gövdeye rehber metni konmaz, yalnız genel başlık.
       const res = await fetch(`https://fcm.googleapis.com/v1/projects/${sa.project_id}/messages:send`, {
@@ -66,6 +67,12 @@ Deno.serve(async (req) => {
         } }),
       });
       if (res.status === 404 || res.status === 400) await db.from("devices").delete().eq("push_token", d.push_token);
+      else if (res.status === 429 || res.status >= 500) retry = true; // geçici hata: sonraki çalışmada tekrar
+    }
+    if (retry) {
+      // sent_at boş kalır; attempts 5'e ulaşınca kuyruk bırakır.
+      await db.from("notification_outbox").update({ attempts: n.attempts + 1 }).eq("id", n.id);
+      continue;
     }
     await db.from("notification_outbox").update({ sent_at: new Date().toISOString(), attempts: n.attempts + 1 }).eq("id", n.id);
     sent++;

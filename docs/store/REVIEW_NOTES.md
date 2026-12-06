@@ -1,13 +1,68 @@
 # App Review notları (App Store Connect → App Review Information)
 
-**Giriş gerektirmeyen deneme:** Açılış ekranında "Örnek yuvayı keşfet" ile hesap açmadan, ayrı demo verisiyle tüm ana ekranlar denenebilir.
+EmuFit 1.0 "2.1 Information Needed" ile geri döndü, çünkü inceleme notu kısaydı ve ekran kaydı
+yoktu. Bu not Apple'ın o mesajda sorduğu her konuyu baştan cevaplar. Aşağıdaki **Notes** metni
+olduğu gibi App Store Connect'e yapıştırılır (inceleme ekibi İngilizce okur).
 
-**Demo hesabı:** Yayından önce canlı projede bir test hesabı açıp e-posta/şifresini buraya yazın
-(Ayarlar'da yuva oluşturulmuş ve bir rehber eklenmiş olsun).
+## Gönderimden önce doldurulacaklar
+- [ ] Demo hesap: canlı projede açılır, e-postası doğrulanır, içinde bir yuva, 2 rehber ve 2 iş olur.
+      E-posta ve şifre **yalnız** App Store Connect'teki Sign-in alanına yazılır; bu dosyaya yazılmaz.
+- [ ] Ekran kaydı: gerçek iPhone'dan, uygulama silinip yeniden yüklenerek, açılıştan başlayarak.
+      Sıra: kayıt / giriş → yuva → rehber oluştur → iş ekle ve tamamla → işi devret →
+      Sesle anlat (izin penceresi görünsün) → Ayarlar → Hesabı sil. Sessiz, 720p yeterli.
+      App Review Information → Attachment'a yüklenir.
+- [ ] İletişim bilgileri: ad, telefon (+90 biçiminde), e-posta. Ev adresi yazılmaz.
 
-**Hesap silme:** Ayarlar → Hesabı sil (uygulama içinde, 5.1.1(v)).
+## Notes (yapıştırılacak metin)
 
-**Abonelik:** Ayarlar → Abonelik. Fiyatlar StoreKit'ten gelir; "Satın alımları geri yükle" ve "Aboneliği mağazada yönet" düğmeleri aynı ekrandadır. Koşullar, gizlilik ve Apple standart EULA bağlantıları ekranda.
-(RevenueCat yapılandırılmamış derlemelerde abonelik ekranı hiç görünmez.)
+```
+Thank you for reviewing EmuYuva.
 
-**Mikrofon:** Yalnızca "Sesle anlat" seçildiğinde istenir; reddedilirse yazarak devam edilir.
+PURPOSE AND AUDIENCE
+EmuYuva is a household knowledge app for families in Turkey. One family member writes
+step-by-step guides for everyday tasks at home (how to run the boiler, where the spare key
+is, how to feed the pet) and shares recurring chores, so that others can take over when
+that person is away. The app is in Turkish. It is not a medical, financial or password tool.
+
+HOW TO REVIEW
+Option 1 - no account: on the first screen tap "Örnek yuvayı keşfet" (Explore sample home).
+All main screens open with separate sample data; nothing is sent to our server.
+Option 2 - demo account (credentials in the Sign-in section): the account already has a
+home ("Yuva") with guides and tasks.
+
+Main features and where to find them (bottom bar icons, left to right):
+1. Yuvam (Home): today's tasks and recent activity.
+2. Rehberler (Guides): open a guide, or tap the gold "+" button > "Rehber yaz" to create one.
+3. İşler (Tasks): tap "+" > "İş ekle"; mark a task done; on a task tap "Devret" to hand it
+   over to another member (they must accept).
+4. Ailem (Family): invite a member with an invite code.
+5. "+" > "Sesle anlat" (Tell by voice): see AI section below.
+6. Settings (top right on Yuvam) > "Hesabı sil": deletes the account and its data inside the
+   app (guideline 5.1.1(v)).
+
+THIRD-PARTY SERVICES
+- Supabase (hosting, database, sign-in), servers in Ireland (EU).
+- Google Gemini API: only for the optional "Sesle anlat" feature (speech to text and a draft
+  guide). Before the first use the app shows a permission dialog that names Google (Gemini
+  API) and explains what is sent; if the user declines, no audio is recorded and the user
+  writes the guide manually (guideline 5.1.2(i)). The audio file is deleted from our server
+  after transcription. The user reviews and edits the draft before anything is saved.
+- No advertising, no analytics, no tracking. No in-app purchases in this version.
+
+PERMISSIONS
+Microphone: requested only when the user taps record in "Sesle anlat". Photos: only when
+the user attaches a photo to a guide. Notifications: optional.
+
+REGIONAL DIFFERENCES
+None. The app works the same in every country; the content language is Turkish.
+
+REGULATED AREAS
+None. The app does not give medical, legal or financial advice.
+```
+
+## Kullanıcıya not (Türkçe özet)
+- Abonelik (RevenueCat) bu sürümde yapılandırılmadığı için abonelik ekranı görünmez; nota
+  "No in-app purchases" yazıldı. RevenueCat açılırsa bu satır ve App Privacy güncellenir.
+- Firebase yoksa bildirim izni istenmez; nottaki "optional" ifadesi doğru kalır.
+- Menü adları ve düğme konumları gönderimden önce TestFlight sürümünde tek tek kontrol edilmeli
+  (doğrulanmalı).

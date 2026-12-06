@@ -19,7 +19,7 @@ gerektiğinde devralmasını sağlayan, Türkçe öncelikli bir Flutter uygulama
 | Yerel | Drift: önbellek + çevrimdışı yazma kuyruğu (`lib/data/local_store.dart`) |
 | Oturum | `flutter_secure_storage` (Keychain / Keystore) |
 | Abonelik | RevenueCat (`purchases_flutter`), haklar sunucuda webhook ile |
-| Yapay zekâ | Yalnızca `ai-guide` Edge Function üzerinden (Claude + OpenAI uyumlu transkripsiyon) |
+| Yapay zekâ | Yalnızca `ai-guide` Edge Function üzerinden (Google Gemini: sesten metne ve rehber taslağı) |
 | Push | Firebase Cloud Messaging — yalnız teslim için; Supabase'in yerleşik push servisi yok |
 
 - `lib/data/repository.dart` tek arayüz; `SupabaseRepository` gerçek veriye, `DemoRepository`

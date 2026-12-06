@@ -8,8 +8,10 @@ import 'package:just_audio/just_audio.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:record/record.dart';
 import 'package:timezone/timezone.dart' as tz;
+import 'package:url_launcher/url_launcher.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../app/config.dart';
 import '../../app/providers.dart';
 import '../../app/theme.dart';
 import '../../core/turkish.dart';
@@ -58,7 +60,52 @@ class _VoiceCaptureScreenState extends ConsumerState<VoiceCaptureScreen> {
     if (p != null) File(p).delete().ignore();
   }
 
+  /// Apple 5.1.2(i): kişisel veri üçüncü taraf yapay zekâya gitmeden önce
+  /// sağlayıcı adıyla açık izin alınır. Onay cihazda saklanır; metin değişirse
+  /// anahtar sürümü artırılarak yeniden sorulur.
+  static const _consentKey = 'ai_consent_google_v1';
+
+  Future<bool> _ensureConsent() async {
+    if (await secureStorage.read(key: _consentKey) == 'yes') return true;
+    if (!mounted) return false;
+    final ok = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Yapay zekâ kullanımı için izin'),
+        content: SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text(
+              '"Sesle anlat" kullanırsan ses kaydın ve ondan çıkan metin, yazıya dökmek ve rehber taslağı hazırlamak için '
+              "sunucumuz üzerinden Google'a (Gemini API) gönderilir.\n\n"
+              '• Ses kaydı metne çevrilince sunucumuzdan silinir.\n'
+              '• Taslağı kaydetmeden önce sen kontrol edersin.\n'
+              '• İzin vermezsen rehberi yazarak oluşturabilirsin.',
+            ),
+            if (AppConfig.privacyUrl.isNotEmpty)
+              TextButton(
+                style: TextButton.styleFrom(padding: EdgeInsets.zero),
+                onPressed: () => launchUrl(Uri.parse(AppConfig.privacyUrl), mode: LaunchMode.inAppBrowserView),
+                child: const Text('Gizlilik politikası'),
+              ),
+          ]),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('İzin verme')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('İzin veriyorum')),
+        ],
+      ),
+    );
+    if (ok == true) {
+      await secureStorage.write(key: _consentKey, value: 'yes');
+      return true;
+    }
+    if (mounted) context.pushReplacement('/guide/new');
+    return false;
+  }
+
   Future<void> _start() async {
+    if (!await _ensureConsent()) return;
     if (!await _recorder.hasPermission()) {
       setState(() => _permissionDenied = true);
       return;
@@ -175,8 +222,8 @@ class _VoiceCaptureScreenState extends ConsumerState<VoiceCaptureScreen> {
     return ListView(padding: const EdgeInsets.all(kSide), children: [
       Panel(
         child: Text(
-          'Kaydın yalnızca metne dönüştürmek için güvenli biçimde sunucumuza gönderilir ve metin oluşunca silinir. '
-          'Metin, rehber taslağı hazırlamak için yapay zekâ servisine iletilir. Taslağı kaydetmeden önce sen kontrol edersin.',
+          "Kaydın ve metin, yazıya dökmek ve rehber taslağı hazırlamak için sunucumuz üzerinden Google'a (Gemini API) gönderilir. "
+          'Ses kaydı metin oluşunca silinir. Taslağı kaydetmeden önce sen kontrol edersin.',
           style: context.t.bodySmall,
         ),
       ),

@@ -1,9 +1,10 @@
-// Ses -> metin ve metin -> rehber taslağı. Anahtarlar yalnız burada.
-// Gerekli sırlar: ANTHROPIC_API_KEY, TRANSCRIBE_API_URL, TRANSCRIBE_API_KEY, (ops.) TRANSCRIBE_MODEL
-import Anthropic from "npm:@anthropic-ai/sdk@0";
+// Ses -> metin ve metin -> rehber taslağı. Anahtar yalnız burada.
+// Gerekli sır: GEMINI_API_KEY. (ops.) GEMINI_MODEL
 import { z } from "npm:zod@4";
-import { zodOutputFormat } from "npm:@anthropic-ai/sdk@0/helpers/zod";
 import { admin, cors, json, logEvent, requireUser } from "../_shared/common.ts";
+
+const GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models";
+const MODEL = () => Deno.env.get("GEMINI_MODEL") ?? "gemini-3.5-flash-lite";
 
 const DraftSchema = z.object({
   title: z.string(),
@@ -21,6 +22,12 @@ const DraftSchema = z.object({
 
 const SYSTEM = `Sen EmuYuva uygulamasında ev içi bilgiyi düzenli rehbere çeviren bir yardımcısın.
 Kullanıcının anlattığı metni Türkçe, kısa ve sıralı adımlara dönüştür.
+Uzunluk (kesin):
+- title: en fazla 5 kelime.
+- summary: tek cümle, en fazla 15 kelime.
+- steps: en fazla 8 adım; her adım tek kısa cümle, en fazla 12 kelime, emir kipiyle ("Kapağı aç.", "Suyu doldur.").
+- Açıklama, gerekçe, giriş cümlesi, nezaket ifadesi yazma; yalnız ne yapılacağını yaz.
+- open_questions: en fazla 3 kısa soru.
 Kurallar:
 - Metinde geçmeyen tarih, kişi adı, telefon numarası, ilaç dozu, güvenlik talimatı veya teknik ayrıntı EKLEME.
 - Belirsiz ya da eksik noktaları adımlara uydurma; "open_questions" alanına kullanıcıya sorulacak soru olarak yaz.
@@ -28,18 +35,38 @@ Kurallar:
 - Tıbbi karar verme; yalnız anlatılan düzeni aktar.
 - suggested_tasks yalnız metinde tekrar eden ya da yapılması gereken bir iş açıkça geçiyorsa doldurulur; when_phrase metindeki ifadeyi aynen taşır.`;
 
+const AUDIO_MIME: Record<string, string> = {
+  m4a: "audio/mp4", mp4: "audio/mp4", aac: "audio/aac", mp3: "audio/mpeg", wav: "audio/wav",
+};
+
+async function gemini(body: unknown): Promise<string> {
+  const key = Deno.env.get("GEMINI_API_KEY");
+  if (!key) throw new Error("ai_not_configured");
+  const res = await fetch(`${GEMINI_URL}/${MODEL()}:generateContent`, {
+    method: "POST",
+    signal: AbortSignal.timeout(60_000),
+    headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) throw new Error(`ai_upstream_${res.status}`);
+  const data = await res.json();
+  const cand = data.candidates?.[0];
+  if (!cand || cand.finishReason === "SAFETY" || cand.finishReason === "PROHIBITED_CONTENT") throw new Error("ai_refused");
+  return (cand.content?.parts ?? []).map((p: { text?: string }) => p.text ?? "").join("").trim();
+}
+
 async function transcribe(audio: Blob, filename: string): Promise<string> {
-  const url = Deno.env.get("TRANSCRIBE_API_URL");
-  const key = Deno.env.get("TRANSCRIBE_API_KEY");
-  if (!url || !key) throw new Error("transcription_not_configured");
-  const form = new FormData();
-  form.append("file", audio, filename);
-  form.append("model", Deno.env.get("TRANSCRIBE_MODEL") ?? "whisper-1");
-  form.append("language", "tr");
-  const res = await fetch(url, { method: "POST", headers: { Authorization: `Bearer ${key}` }, body: form });
-  if (!res.ok) throw new Error(`transcription_upstream_${res.status}`);
-  const body = await res.json();
-  return String(body.text ?? "").trim();
+  const ext = filename.split(".").pop()?.toLowerCase() ?? "m4a";
+  const bytes = new Uint8Array(await audio.arrayBuffer());
+  let bin = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return await gemini({
+    contents: [{ role: "user", parts: [
+      { inline_data: { mime_type: AUDIO_MIME[ext] ?? "audio/mp4", data: btoa(bin) } },
+      { text: "Bu ses kaydını Türkçe olarak, söylendiği gibi yazıya dök. Yalnız konuşulan metni ver; yorum, başlık veya açıklama ekleme." },
+    ] }],
+    generationConfig: { temperature: 0 },
+  });
 }
 
 Deno.serve(async (req) => {
@@ -55,8 +82,7 @@ Deno.serve(async (req) => {
   const db = admin();
 
   // Servis yapılandırılmamışsa kota tüketmeden açıkça bildir.
-  if (action === "draft" && !Deno.env.get("ANTHROPIC_API_KEY")) return json({ error: "ai_not_configured" }, 503);
-  if (action === "transcribe" && !Deno.env.get("TRANSCRIBE_API_KEY")) return json({ error: "transcription_not_configured" }, 503);
+  if (!Deno.env.get("GEMINI_API_KEY")) return json({ error: "ai_not_configured" }, 503);
 
   const metric = action === "transcribe" ? "transcription_seconds" : "ai_ops";
   const amount = action === "transcribe" ? Math.max(1, Math.min(900, Math.ceil(Number(body.duration_sec) || 60))) : 1;
@@ -86,16 +112,27 @@ Deno.serve(async (req) => {
     } else {
       const transcript = String(body.transcript ?? "").slice(0, 12000);
       if (transcript.trim().length < 10) throw new Error("transcript_too_short");
-      const client = new Anthropic();
-      const response = await client.messages.parse({
-        model: "claude-opus-5-5",
-        max_tokens: 16000,
-        output_config: { effort: "low", format: zodOutputFormat(DraftSchema) },
-        system: SYSTEM,
-        messages: [{ role: "user", content: transcript }],
+      const text = await gemini({
+        system_instruction: { parts: [{ text: SYSTEM }] },
+        contents: [{ role: "user", parts: [{ text: transcript }] }],
+        generationConfig: {
+          temperature: 0.2,
+          responseMimeType: "application/json",
+          responseJsonSchema: z.toJSONSchema(DraftSchema),
+        },
       });
-      if (response.stop_reason === "refusal" || !response.parsed_output) throw new Error("ai_refused");
-      result = response.parsed_output;
+      let parsed: unknown;
+      try { parsed = JSON.parse(text); } catch { throw new Error("ai_bad_output"); }
+      const check = DraftSchema.safeParse(parsed);
+      if (!check.success) throw new Error("ai_bad_output");
+      // Model sınırı aşarsa yine kısa kalsın.
+      const d = check.data;
+      result = {
+        ...d,
+        steps: d.steps.filter((x) => x.trim()).slice(0, 8),
+        open_questions: d.open_questions.filter((x) => x.trim()).slice(0, 3),
+        suggested_tasks: d.suggested_tasks.slice(0, 5),
+      };
     }
     await db.from("ai_jobs").update({ status: "succeeded", result, finished_at: new Date().toISOString() }).eq("id", q.job_id);
     logEvent("ai_job_ok", { kind: action });

@@ -15,4 +15,13 @@ Takip (tracking): **Hayır**. Reklam: **Yok**. Üçüncü taraf analitik: **Yok*
 
 `ios/Runner/PrivacyInfo.xcprivacy` bu tabloyla aynıdır.
 
+**Üçüncü taraf yapay zekâ (Apple 5.1.2(i)):** "Sesle anlat" kullanılırsa ses kaydı ve metin
+Google'a (Gemini API) gider. Uygulama bunu ilk kullanımda sağlayıcı adını söyleyerek sorar
+(`voice_capture_screen.dart`, "İzin veriyorum / İzin verme"). İzin verilmezse ses hiç kaydedilmez.
+Ses verisi ve "Diğer kullanıcı içeriği" satırları bu yüzden "Evet" kalır; amaç yine "Uygulama işlevi".
+
+**Doğrulanmalı (avukat):** Google'a gönderim KVKK açısından yurt dışına aktarım sayılabilir;
+açık rıza metninin bu hâliyle yeterli olup olmadığı sorulmalı. Gemini'nin ücretsiz katmanında
+Google içerikleri ürün geliştirmede kullanabilir; yayında ücretli katman önerilir.
+
 Google Play → Veri güvenliği formu: aynı türler; veriler aktarımda şifrelenir; kullanıcı silme talep edebilir (uygulama içi "Hesabı sil").

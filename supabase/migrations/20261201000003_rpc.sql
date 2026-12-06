@@ -108,7 +108,7 @@ create or replace function public.set_member_role(p_household uuid, p_user uuid,
 returns void language plpgsql security definer set search_path = public, extensions as $$
 declare uid uuid := public._require_uid();
 begin
-  if public.member_role_of(p_household, uid) <> 'owner' then raise exception 'forbidden'; end if;
+  if public.member_role_of(p_household, uid) is distinct from 'owner' then raise exception 'forbidden'; end if;
   if p_role = 'owner' or p_user = uid then raise exception 'use_transfer_ownership'; end if;
   update household_members set role = p_role where household_id = p_household and user_id = p_user;
 end $$;
@@ -117,7 +117,7 @@ create or replace function public.transfer_ownership(p_household uuid, p_new_own
 returns void language plpgsql security definer set search_path = public, extensions as $$
 declare uid uuid := public._require_uid();
 begin
-  if public.member_role_of(p_household, uid) <> 'owner' then raise exception 'forbidden'; end if;
+  if public.member_role_of(p_household, uid) is distinct from 'owner' then raise exception 'forbidden'; end if;
   if not public.is_member(p_household, p_new_owner) then raise exception 'not_member'; end if;
   update household_members set role = 'admin' where household_id = p_household and user_id = uid;
   update household_members set role = 'owner' where household_id = p_household and user_id = p_new_owner;
@@ -148,7 +148,7 @@ begin
   target_role := public.member_role_of(p_household, p_user);
   if target_role is null then return; end if;
   if target_role = 'owner' then raise exception 'owner_must_transfer'; end if;
-  if p_user <> uid and not (my_role = 'owner' or (my_role = 'admin' and target_role = 'member')) then
+  if p_user <> uid and not coalesce(my_role = 'owner' or (my_role = 'admin' and target_role = 'member'), false) then
     raise exception 'forbidden';
   end if;
   delete from household_members where household_id = p_household and user_id = p_user;
@@ -578,7 +578,7 @@ $$;
 create or replace function public.delete_household(p_household uuid) returns void
 language plpgsql security definer set search_path = public, extensions as $$
 begin
-  if public.member_role_of(p_household, public._require_uid()) <> 'owner' then raise exception 'forbidden'; end if;
+  if public.member_role_of(p_household, public._require_uid()) is distinct from 'owner' then raise exception 'forbidden'; end if;
   update households set deleting_at = coalesce(deleting_at, now()) where id = p_household;
   insert into deletion_jobs(kind, target_id, requested_by) values ('household', p_household, auth.uid())
     on conflict (kind, target_id) do nothing;

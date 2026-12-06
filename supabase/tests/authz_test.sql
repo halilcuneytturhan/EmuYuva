@@ -46,7 +46,9 @@ do $$ begin
   assert (select role from household_members where user_id = '00000000-0000-0000-0000-00000000000b') = 'admin';
 end $$;
 
-\echo '2) Ücretsiz plan üye limiti (2) aşılamaz'
+\echo '2) Ücretsiz plan üye limiti aşılamaz'
+-- Gerçek ücretsiz sınır 8 kişi; mekanizmayı az kişiyle sınamak için testte 2'ye indirilir.
+update plan_limits set max_members = 2 where plan = 'free';
 select pg_temp.as_user('00000000-0000-0000-0000-00000000000c');
 select pg_temp.expect_error($$select public.accept_invite('$$ || current_setting('t.code2') || $$')$$, 'limit_members');
 reset role;

@@ -294,7 +294,7 @@ class DemoRepository implements YuvaRepository {
 
   @override
   Future<PlanInfo> planInfo(String householdId) async => PlanInfo(
-      plan: 'free', maxMembers: 2, maxGuides: 5, transcriptionSeconds: 300, aiOps: 5,
+      plan: 'free', maxMembers: 8, maxGuides: 100, transcriptionSeconds: 900, aiOps: 30,
       activeGuides: _guides.values.where((g) => !g.deleted && !g.archived).length, memberCount: _members.length);
   @override
   Future<void> attachSubscription(String householdId) async => _noDemo();

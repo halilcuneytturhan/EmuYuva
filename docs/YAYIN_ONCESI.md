@@ -61,7 +61,7 @@ RevenueCat REST API'den abone kaydı okunarak teyit edilir.
 
 ## 5. Yapay zekâ
 
-- `ANTHROPIC_API_KEY` (taslak), `TRANSCRIBE_API_URL` + `TRANSCRIBE_API_KEY` (sesten metne).
+- `GEMINI_API_KEY` (sesten metne ve rehber taslağı; Google AI Studio). Ücretsiz katmanda Google içerikleri ürün geliştirmek için kullanabilir; yayında ücretli katman önerilir (doğrulanmalı).
 - Anahtar yoksa fonksiyon `503 ai_not_configured` döner; uygulama yazarak devam etmeyi önerir,
   kota tüketilmez, sahte sonuç gösterilmez.
 

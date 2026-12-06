@@ -22,6 +22,12 @@ const DraftSchema = z.object({
 
 const SYSTEM = `Sen EmuYuva uygulamasında ev içi bilgiyi düzenli rehbere çeviren bir yardımcısın.
 Kullanıcının anlattığı metni Türkçe, kısa ve sıralı adımlara dönüştür.
+Uzunluk (kesin):
+- title: en fazla 5 kelime.
+- summary: tek cümle, en fazla 15 kelime.
+- steps: en fazla 8 adım; her adım tek kısa cümle, en fazla 12 kelime, emir kipiyle ("Kapağı aç.", "Suyu doldur.").
+- Açıklama, gerekçe, giriş cümlesi, nezaket ifadesi yazma; yalnız ne yapılacağını yaz.
+- open_questions: en fazla 3 kısa soru.
 Kurallar:
 - Metinde geçmeyen tarih, kişi adı, telefon numarası, ilaç dozu, güvenlik talimatı veya teknik ayrıntı EKLEME.
 - Belirsiz ya da eksik noktaları adımlara uydurma; "open_questions" alanına kullanıcıya sorulacak soru olarak yaz.
@@ -119,7 +125,14 @@ Deno.serve(async (req) => {
       try { parsed = JSON.parse(text); } catch { throw new Error("ai_bad_output"); }
       const check = DraftSchema.safeParse(parsed);
       if (!check.success) throw new Error("ai_bad_output");
-      result = check.data;
+      // Model sınırı aşarsa yine kısa kalsın.
+      const d = check.data;
+      result = {
+        ...d,
+        steps: d.steps.filter((x) => x.trim()).slice(0, 8),
+        open_questions: d.open_questions.filter((x) => x.trim()).slice(0, 3),
+        suggested_tasks: d.suggested_tasks.slice(0, 5),
+      };
     }
     await db.from("ai_jobs").update({ status: "succeeded", result, finished_at: new Date().toISOString() }).eq("id", q.job_id);
     logEvent("ai_job_ok", { kind: action });

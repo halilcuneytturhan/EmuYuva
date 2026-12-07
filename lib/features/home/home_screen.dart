@@ -10,7 +10,7 @@ import '../../core/widgets.dart';
 import '../../data/models.dart';
 import '../tasks/task_widgets.dart';
 
-/// Üst başlık: tarih etiketi, sayfa adı, aktif yuva seçici ve sağ üstte ayarlar.
+/// Üst başlık: tarih etiketi, sayfa adı ve sağ üstte ayarlar.
 class HeaderBar extends ConsumerWidget {
   const HeaderBar({super.key, required this.title, this.showDate = false});
   final String title;
@@ -18,7 +18,6 @@ class HeaderBar extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final households = ref.watch(householdsProvider).value ?? const [];
     final active = ref.watch(activeHouseholdProvider).value;
     final pending = ref.watch(pendingOpsProvider).value ?? const [];
     return SafeArea(
@@ -29,24 +28,7 @@ class HeaderBar extends ConsumerWidget {
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               if (showDate) Text(trDate(DateTime.now(), weekday: true).toUpperCase(), style: context.t.labelSmall),
-              if (households.length > 1 && active != null)
-                InkWell(
-                  borderRadius: BorderRadius.circular(8),
-                  onTap: () => _switch(context, ref, households, active),
-                  child: Semantics(
-                    button: true,
-                    label: 'Aktif yuva ${active.name}, değiştir',
-                    excludeSemantics: true,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 2),
-                      child: Row(mainAxisSize: MainAxisSize.min, children: [
-                        Flexible(child: Text(active.name.toUpperCase(), style: context.t.labelSmall, overflow: TextOverflow.ellipsis)),
-                        Icon(Icons.expand_more_rounded, size: 18, color: context.c.label),
-                      ]),
-                    ),
-                  ),
-                )
-              else if (active != null && !showDate)
+              if (active != null && !showDate)
                 Text(active.name.toUpperCase(), style: context.t.labelSmall, overflow: TextOverflow.ellipsis),
               const SizedBox(height: 4),
               Semantics(header: true, child: Text(title, style: context.t.headlineMedium)),
@@ -63,34 +45,6 @@ class HeaderBar extends ConsumerWidget {
     );
   }
 
-  void _switch(BuildContext context, WidgetRef ref, List<Household> all, Household active) {
-    showModalBottomSheet<void>(
-      context: context,
-      useRootNavigator: true,
-      builder: (c) => SafeArea(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          const SectionLabel('Yuvalarım'),
-          for (final h in all)
-            ListTile(
-              leading: Icon(h.id == active.id ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded, color: c.c.label),
-              title: Text(h.name),
-              onTap: () {
-                ref.read(activeHouseholdIdProvider.notifier).select(h.id);
-                Navigator.pop(c);
-              },
-            ),
-          ListTile(leading: const Icon(Icons.add_home_outlined), title: const Text('Yeni yuva oluştur'), onTap: () {
-            Navigator.pop(c);
-            context.push('/create');
-          }),
-          ListTile(leading: const Icon(Icons.key_outlined), title: const Text('Davetle katıl'), onTap: () {
-            Navigator.pop(c);
-            context.push('/join');
-          }),
-        ]),
-      ),
-    );
-  }
 }
 
 class HomeScreen extends ConsumerWidget {
@@ -119,45 +73,12 @@ class _HomeBody extends ConsumerWidget {
     final me = ref.watch(repoProvider).currentUserId;
     final tasks = ref.watch(tasksProvider(h.id));
     final guides = ref.watch(guidesProvider(h.id));
-    final handovers = ref.watch(handoversProvider(h.id)).value ?? const [];
-    final trials = ref.watch(trialsProvider(h.id)).value ?? const [];
-    final members = ref.watch(membersProvider(h.id)).value ?? const [];
     final today = DateTime.now();
-    String nameOf(String? id) => members.where((m) => m.userId == id).map((m) => m.name).firstOrNull ?? 'Biri';
-
-    final incoming = handovers.where((x) => x.toUser == me).toList();
 
     return RefreshIndicator(
       onRefresh: () async => refreshHousehold(ref, h.id),
       child: CustomScrollView(slivers: [
         const SliverToBoxAdapter(child: HeaderBar(title: 'Yuvam', showDate: true)),
-
-        // Devir istekleri
-        for (final hv in incoming)
-          SliverToBoxAdapter(child: Padding(padding: const EdgeInsets.fromLTRB(kSide, 14, kSide, 0), child: HandoverCard(handover: hv, fromName: nameOf(hv.fromUser), householdId: h.id))),
-
-        // Prova davetleri
-        for (final t in trials)
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(kSide, 14, kSide, 0),
-              child: BandCard(
-                band: Band.plum,
-                onTap: () => context.push('/guides/${t.guideId}?trial=${t.id}'),
-                semanticLabel: 'Prova daveti: ${t.guideTitle}',
-                child: Row(children: [
-                  const Icon(Icons.fact_check_outlined, size: 28),
-                  const SizedBox(width: 14),
-                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('${nameOf(t.requestedBy)} bir rehberi denemeni istiyor', style: const TextStyle(fontSize: 13)),
-                    const SizedBox(height: 2),
-                    Text(t.guideTitle, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17)),
-                  ])),
-                  const Icon(Icons.chevron_right_rounded),
-                ]),
-              ),
-            ),
-          ),
 
         ...switch (tasks) {
           AsyncData(:final value) => _taskSections(context, ref, value, me, today, h),
@@ -221,30 +142,6 @@ class _HomeBody extends ConsumerWidget {
             ],
           _ => const <Widget>[],
         },
-
-        // Eksik bilgi provası girişi
-        SliverToBoxAdapter(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(kSide, 22, kSide, 0),
-            child: Panel(
-              onTap: () => context.push('/rehearsal'),
-              child: Row(children: [
-                Container(
-                  width: 44, height: 44,
-                  decoration: BoxDecoration(color: context.c.panel, borderRadius: BorderRadius.circular(14)),
-                  child: Icon(Icons.fact_check_outlined, color: context.c.label),
-                ),
-                const SizedBox(width: 14),
-                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('Eksik bilgi provası', style: context.t.titleMedium),
-                  const SizedBox(height: 2),
-                  Text('Bir hafta işleri takip edemesen, diğerleri nerede zorlanır?', style: context.t.bodySmall),
-                ])),
-                Icon(Icons.chevron_right_rounded, color: context.c.muted),
-              ]),
-            ),
-          ),
-        ),
 
         SliverToBoxAdapter(child: SizedBox(height: GlassNavBar.reservedHeight(context) + 16)),
       ]),

@@ -24,19 +24,11 @@ void main() {
     expect(after.where((t) => t.status == TaskStatus.open).length, 1);
   });
 
-  test('devir: kabul edilene kadar sorumlu korunur, ikinci yanıt reddedilir', () async {
-    final hv = (await repo.handovers(DemoRepository.householdId)).single;
-    final before = await repo.task(hv.occurrenceId);
-    expect(before.assigneeId, DemoRepository.elif);
-    await repo.respondHandover(hv.id, true);
-    expect((await repo.task(hv.occurrenceId)).assigneeId, DemoRepository.me);
-    expect(() => repo.respondHandover(hv.id, false), throwsA(isA<AppError>().having((e) => e.code, 'code', 'handover_resolved')));
-  });
-
-  test('aynı iş için ikinci bekleyen devir isteği engellenir', () async {
+  test('devir: onay beklemeden iş doğrudan yeni kişiye geçer', () async {
     final t = (await repo.tasks(DemoRepository.householdId)).firstWhere((t) => t.assigneeId == DemoRepository.me && !t.isClosed);
     await repo.requestHandover(t.id, DemoRepository.can, '');
-    expect(() => repo.requestHandover(t.id, DemoRepository.elif, ''), throwsA(isA<AppError>()));
+    expect((await repo.task(t.id)).assigneeId, DemoRepository.can);
+    expect(await repo.handovers(DemoRepository.householdId), isEmpty);
   });
 
   test('rehber sürüm çakışması sessizce ezilmez', () async {

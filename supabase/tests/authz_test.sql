@@ -147,15 +147,8 @@ select set_config('t.w1', public.create_task(jsonb_build_object('household_id', 
 select set_config('t.w2', public.complete_occurrence(current_setting('t.w1')::uuid)::text, false);
 do $$ begin assert (select due_on from task_occurrences where id = current_setting('t.w2')::uuid) = '2026-12-10', 'Pzt -> Perşembe'; end $$;
 
-\echo '9) Devir: kabul edilene kadar sorumlu korunur, eşzamanlı yanıt tutarlı'
-select set_config('t.hv', public.request_handover(current_setting('t.o3')::uuid, '00000000-0000-0000-0000-00000000000b', 'Hafta sonu yokum')::text, false);
-select pg_temp.expect_error($$select public.request_handover('$$ || current_setting('t.o3') || $$', '00000000-0000-0000-0000-00000000000c', '')$$, 'handover_pending');
-do $$ begin assert (select assignee_id from task_occurrences where id = current_setting('t.o3')::uuid) = '00000000-0000-0000-0000-00000000000a'; end $$;
-select pg_temp.as_user('00000000-0000-0000-0000-00000000000c');
-select pg_temp.expect_error($$select public.respond_handover('$$ || current_setting('t.hv') || $$', true)$$, 'forbidden');
-select pg_temp.as_user('00000000-0000-0000-0000-00000000000b');
-select public.respond_handover(current_setting('t.hv')::uuid, true);
-select pg_temp.expect_error($$select public.respond_handover('$$ || current_setting('t.hv') || $$', false)$$, 'handover_resolved');
+\echo '9) Devir: onay beklemeden doğrudan yeni kişiye geçer'
+select public.request_handover(current_setting('t.o3')::uuid, '00000000-0000-0000-0000-00000000000b', 'Hafta sonu yokum');
 do $$ begin assert (select assignee_id from task_occurrences where id = current_setting('t.o3')::uuid) = '00000000-0000-0000-0000-00000000000b'; end $$;
 
 \echo '10) Özel rehbere bağlı iş devri sızıntı yapmaz'
@@ -168,7 +161,6 @@ do $$ declare r record; begin
 end $$;
 select set_config('t.hv2', public.request_handover(current_setting('t.op')::uuid, '00000000-0000-0000-0000-00000000000a', '', false)::text, false);
 select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
-select public.respond_handover(current_setting('t.hv2')::uuid, true);
 do $$ begin assert (select count(*) from guides where id = current_setting('t.gp')::uuid) = 0, 'devir özel rehberi açmamalı'; end $$;
 -- tamamlanmış işe devir istenemez
 select public.complete_occurrence(current_setting('t.op')::uuid);

@@ -488,7 +488,6 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
                   child: const Column(
                     children: [
                       RadioListTile(contentPadding: EdgeInsets.zero, value: GuideVisibility.household, title: Text('Yuvadaki herkes')),
-                      RadioListTile(contentPadding: EdgeInsets.zero, value: GuideVisibility.selected, title: Text('Seçtiğim kişiler')),
                       RadioListTile(contentPadding: EdgeInsets.zero, value: GuideVisibility.private, title: Text('Sadece ben'), subtitle: Text('Yuva sahibi ve yöneticiler de göremez.')),
                     ],
                   ),

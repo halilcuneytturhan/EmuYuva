@@ -75,8 +75,7 @@ class DemoRepository implements YuvaRepository {
     t('Kombi basıncını kontrol et', -2, me, guideId: kombi.id, rec: Recurrence.monthly);
     t('Çöpleri çıkar', 1, can, rec: Recurrence.weekdays, weekdays: [1, 4]);
     t('Faturaları öde', 4, elif, rec: Recurrence.monthly);
-    final h = t('Bitkileri sula', 2, elif, rec: Recurrence.weekly);
-    _handovers.add(Handover(id: _uuid.v4(), occurrenceId: h.id, fromUser: elif, toUser: me, note: 'Hafta sonu şehir dışındayım, devralabilir misin?', status: 'pending', taskTitle: h.series.title, createdAt: now.subtract(const Duration(hours: 3))));
+    t('Bitkileri sula', 2, elif, rec: Recurrence.weekly);
     _feedback.add(Feedback(id: _uuid.v4(), guideId: kombi.id, kind: 'unclear', note: 'Gri musluk hangisi, iki tane var.', createdAt: now.subtract(const Duration(days: 1)), authorId: can));
     _activity.addAll([
       Activity(summary: 'Elif bir rehberi güncelledi', kind: 'guide_updated', createdAt: now.subtract(const Duration(hours: 5)), actorId: elif),
@@ -271,8 +270,9 @@ class DemoRepository implements YuvaRepository {
   Future<void> requestHandover(String occurrenceId, String toUser, String note, {bool shareGuide = false}) async {
     final t = _tasks[occurrenceId]!;
     if (t.isClosed) throw const AppError('task_closed');
-    if (_handovers.any((h) => h.occurrenceId == occurrenceId && h.status == 'pending')) throw const AppError('handover_pending');
-    _handovers.add(Handover(id: _uuid.v4(), occurrenceId: occurrenceId, fromUser: me, toUser: toUser, note: note, status: 'pending', taskTitle: t.series.title, createdAt: DateTime.now()));
+    _handovers.add(Handover(id: _uuid.v4(), occurrenceId: occurrenceId, fromUser: me, toUser: toUser, note: note, status: 'accepted', taskTitle: t.series.title, createdAt: DateTime.now()));
+    _tasks[occurrenceId] = t.copyWith(assigneeId: toUser);
+    _activity.insert(0, Activity(summary: 'Bir iş devredildi', kind: 'handover', createdAt: DateTime.now(), actorId: me));
   }
 
   @override

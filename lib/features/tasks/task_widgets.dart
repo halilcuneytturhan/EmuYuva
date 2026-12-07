@@ -147,7 +147,7 @@ Future<void> startHandover(BuildContext context, WidgetRef ref, TaskItem task, S
         context: context,
         builder: (c) => AlertDialog(
           title: const Text('Rehber erişimi'),
-          content: Text('Bu işe bağlı rehber şu an ${to.name} ile paylaşılmıyor. Devir kabul edilirse rehberi ${to.name} ile de paylaşmak ister misin?'),
+          content: Text('Bu işe bağlı rehber şu an ${to.name} ile paylaşılmıyor. Devredince rehberi ${to.name} ile de paylaşmak ister misin?'),
           actions: [
             TextButton(onPressed: () => Navigator.pop(c), child: const Text('Vazgeç')),
             TextButton(onPressed: () => Navigator.pop(c, 'no'), child: const Text('Paylaşmadan devret')),
@@ -170,11 +170,11 @@ Future<void> startHandover(BuildContext context, WidgetRef ref, TaskItem task, S
       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text('${to.name} adlı kişiye devret', style: c.t.headlineSmall),
         const SizedBox(height: 6),
-        Text('${to.name} kabul edene kadar sorumluluk sende kalır.', style: c.t.bodySmall),
+        Text('İş hemen ${to.name} adlı kişiye geçer, ona bildirim gider.', style: c.t.bodySmall),
         const SizedBox(height: 14),
         TextField(controller: note, maxLength: 500, maxLines: 3, decoration: const InputDecoration(labelText: 'Not (isteğe bağlı)', hintText: 'Örn. Hafta sonu şehir dışındayım')),
         const SizedBox(height: 10),
-        FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Devir isteği gönder')),
+        FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Devret')),
       ]),
     ),
   );
@@ -182,7 +182,7 @@ Future<void> startHandover(BuildContext context, WidgetRef ref, TaskItem task, S
   try {
     await repo.requestHandover(task.id, to.userId, note.text.trim(), shareGuide: shareGuide);
     refreshHousehold(ref, householdId);
-    if (context.mounted) showSnack(context, 'Devir isteği gönderildi');
+    if (context.mounted) showSnack(context, 'İş ${to.name} adlı kişiye devredildi');
   } catch (e) {
     if (context.mounted) showError(context, e);
   }

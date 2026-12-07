@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../app/providers.dart';
 import '../../app/theme.dart';
@@ -48,16 +47,6 @@ class FamilyScreen extends ConsumerWidget {
                 _ => [const SliverFillRemaining(hasScrollBody: false, child: LoadingView())],
               },
               if (h.canManage) SliverToBoxAdapter(child: _InviteList(householdId: h.id)),
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(kSide, 24, kSide, 0),
-                  child: OutlinedButton.icon(
-                    icon: const Icon(Icons.fact_check_outlined),
-                    label: const Text('Eksik bilgi provası başlat'),
-                    onPressed: () => context.push('/rehearsal'),
-                  ),
-                ),
-              ),
               SliverToBoxAdapter(child: SizedBox(height: GlassNavBar.reservedHeight(context) + 16)),
             ]),
           );

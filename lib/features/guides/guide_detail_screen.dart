@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -51,11 +50,9 @@ class _Body extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final g = guide;
     final members = ref.watch(membersProvider(g.householdId)).value ?? const [];
-    final feedback = ref.watch(feedbackProvider(g.id)).value ?? const [];
     final attachments = ref.watch(_attachmentsProvider(g.id)).value ?? const [];
     final tasks = (ref.watch(tasksProvider(g.householdId)).value ?? const []).where((t) => t.series.guideId == g.id && !t.isClosed).toList();
     String name(String? id) => members.where((m) => m.userId == id).map((m) => m.name).firstOrNull ?? 'Eski üye';
-    final open = feedback.where((f) => !f.resolved).toList();
     final visText = switch (g.visibility) {
       GuideVisibility.private => 'Sadece sen',
       GuideVisibility.household => 'Yuvadaki herkes',
@@ -63,7 +60,6 @@ class _Body extends ConsumerWidget {
     };
 
     return ListView(padding: const EdgeInsets.fromLTRB(kSide, 0, kSide, 48), children: [
-      if (trialId != null) ...[_TrialPanel(guide: g, trialId: trialId!), const SizedBox(height: 16)],
       Text((guideCategories[g.category] ?? 'Genel').toUpperCase(), style: context.t.labelSmall),
       const SizedBox(height: 4),
       Text(g.title, style: context.t.headlineMedium),
@@ -79,39 +75,10 @@ class _Body extends ConsumerWidget {
         const SizedBox(height: 16),
         Panel(child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Icon(Icons.place_outlined, color: context.c.label), const SizedBox(width: 12), Expanded(child: Text(g.locationHint))])),
       ],
-      if (open.isNotEmpty) ...[
-        const SizedBox(height: 16),
-        BandCard(
-          band: Band.gold,
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('${open.length} AÇIK GERİ BİLDİRİM', style: const TextStyle(fontFamily: mono, fontWeight: FontWeight.w700, fontSize: 11.5, letterSpacing: 1.2)),
-            for (final f in open)
-              Padding(
-                padding: const EdgeInsets.only(top: 10),
-                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Expanded(child: Text('${f.label}${f.stepId != null && g.stepIds.contains(f.stepId) ? ' (adım ${g.stepIds.indexOf(f.stepId!) + 1})' : ''}${f.note.isNotEmpty ? ': ${f.note}' : ''}')),
-                  TextButton(
-                    style: TextButton.styleFrom(foregroundColor: Brand.burgundyDeep),
-                    onPressed: () async {
-                      try {
-                        await ref.read(repoProvider).resolveFeedback(f.id);
-                        ref.invalidate(feedbackProvider(g.id));
-                        ref.invalidate(openFeedbackProvider(g.householdId));
-                      } catch (e) {
-                        if (context.mounted) showError(context, e);
-                      }
-                    },
-                    child: const Text('Çözüldü'),
-                  ),
-                ]),
-              ),
-          ]),
-        ),
-      ],
       const SectionLabelPad('Adımlar'),
       if (g.steps.isEmpty) Text('Henüz adım eklenmemiş.', style: context.t.bodyMedium?.copyWith(color: context.c.muted)),
       for (var i = 0; i < g.steps.length; i++)
-        _StepRow(index: i, text: g.steps[i], onUnclear: () => _feedback(context, ref, g, i)),
+        _StepRow(index: i, text: g.steps[i]),
       if (g.contactName.isNotEmpty || g.contactPhone.isNotEmpty) ...[
         const SectionLabelPad('İlgili kişi'),
         Panel(
@@ -152,63 +119,8 @@ class _Body extends ConsumerWidget {
         },
       ),
       const SizedBox(height: 10),
-      OutlinedButton.icon(icon: const Icon(Icons.fact_check_outlined), label: const Text('Birine denet (prova daveti)'), onPressed: () => _inviteTrial(context, ref, g, members)),
-      const SizedBox(height: 10),
       OutlinedButton.icon(icon: const Icon(Icons.add_task_rounded), label: const Text('Bu rehberle iş oluştur'), onPressed: () => context.push('/task/new?guide=${g.id}')),
     ]);
-  }
-
-  Future<void> _feedback(BuildContext context, WidgetRef ref, Guide g, int stepIndex) async {
-    final note = TextEditingController();
-    final ok = await showModalBottomSheet<bool>(
-      context: context,
-      isScrollControlled: true,
-      useRootNavigator: true,
-      builder: (c) => Padding(
-        padding: EdgeInsets.fromLTRB(kSide, 0, kSide, MediaQuery.viewInsetsOf(c).bottom + kSide),
-        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text('Adım ${stepIndex + 1}: anlayamadım', style: c.t.headlineSmall),
-          const SizedBox(height: 12),
-          TextField(controller: note, autofocus: true, maxLines: 3, maxLength: 1000, decoration: const InputDecoration(labelText: 'Neresi belirsiz?', hintText: 'Örn. Hangi musluk?')),
-          const SizedBox(height: 8),
-          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Gönder')),
-        ]),
-      ),
-    );
-    if (ok != true) return;
-    try {
-      await ref.read(repoProvider).submitFeedback(g.id, 'unclear', note.text.trim(), stepId: stepIndex < g.stepIds.length ? g.stepIds[stepIndex] : null);
-      ref.invalidate(feedbackProvider(g.id));
-      if (context.mounted) showSnack(context, 'Geri bildirimin rehbere eklendi');
-    } catch (e) {
-      if (context.mounted) showError(context, e);
-    }
-  }
-
-  Future<void> _inviteTrial(BuildContext context, WidgetRef ref, Guide g, List<Member> members) async {
-    final me = ref.read(repoProvider).currentUserId;
-    final others = members.where((m) => m.userId != me).toList();
-    if (others.isEmpty) {
-      showSnack(context, 'Önce yuvana birini davet et.');
-      return;
-    }
-    final m = await showModalBottomSheet<Member>(
-      context: context,
-      useRootNavigator: true,
-      builder: (c) => SafeArea(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          const SectionLabel('Kim denesin?'),
-          for (final m in others) ListTile(leading: Avatar(m.name), title: Text(m.name), onTap: () => Navigator.pop(c, m)),
-        ]),
-      ),
-    );
-    if (m == null) return;
-    try {
-      await ref.read(repoProvider).inviteTrial(g.id, m.userId);
-      if (context.mounted) showSnack(context, '${m.name} prova davetini görecek');
-    } catch (e) {
-      if (context.mounted) showError(context, e);
-    }
   }
 }
 
@@ -223,17 +135,15 @@ class SectionLabelPad extends StatelessWidget {
 }
 
 class _StepRow extends StatelessWidget {
-  const _StepRow({required this.index, required this.text, required this.onUnclear});
+  const _StepRow({required this.index, required this.text});
   final int index;
   final String text;
-  final VoidCallback onUnclear;
 
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(bottom: 12),
         child: Semantics(
           label: 'Adım ${index + 1}: $text',
-          customSemanticsActions: {const CustomSemanticsAction(label: 'Bu adımı anlayamadım'): onUnclear},
           excludeSemantics: true,
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Container(
@@ -244,7 +154,6 @@ class _StepRow extends StatelessWidget {
             ),
             const SizedBox(width: 12),
             Expanded(child: Padding(padding: const EdgeInsets.only(top: 4), child: Text(text, style: context.t.bodyLarge))),
-            IconButton(tooltip: 'Bu adımı anlayamadım', icon: Icon(Icons.help_outline_rounded, color: context.c.muted), onPressed: onUnclear),
           ]),
         ),
       );
@@ -269,59 +178,6 @@ class _AttachmentChip extends ConsumerWidget {
       );
 }
 
-/// Prova: deneyen kişi sonucunu bırakır.
-class _TrialPanel extends ConsumerWidget {
-  const _TrialPanel({required this.guide, required this.trialId});
-  final Guide guide;
-  final String trialId;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) => BandCard(
-        band: Band.plum,
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('PROVA', style: TextStyle(fontFamily: mono, fontWeight: FontWeight.w700, fontSize: 11.5, letterSpacing: 1.3)),
-          const SizedBox(height: 6),
-          const Text('Bu rehberi adım adım uygulamayı dene, sonra sonucunu bırak.', style: TextStyle(fontSize: 15)),
-          const SizedBox(height: 12),
-          Wrap(spacing: 8, runSpacing: 8, children: [
-            for (final (kind, label) in [('completed', 'Tamamlayabildim'), ('missing_step', 'Bir adım eksik'), ('unclear', 'Bir yeri anlayamadım')])
-              FilledButton(
-                style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: Brand.burgundyDeep, minimumSize: const Size(0, 44)),
-                onPressed: () => _submit(context, ref, kind),
-                child: Text(label),
-              ),
-          ]),
-        ]),
-      );
-
-  Future<void> _submit(BuildContext context, WidgetRef ref, String kind) async {
-    var note = '';
-    if (kind != 'completed') {
-      final c = TextEditingController();
-      final ok = await showDialog<bool>(
-        context: context,
-        builder: (d) => AlertDialog(
-          title: Text(kind == 'missing_step' ? 'Hangi adım eksik?' : 'Neresi belirsizdi?'),
-          content: TextField(controller: c, autofocus: true, maxLines: 3, maxLength: 1000),
-          actions: [TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Vazgeç')), TextButton(onPressed: () => Navigator.pop(d, true), child: const Text('Gönder'))],
-        ),
-      );
-      if (ok != true) return;
-      note = c.text.trim();
-    }
-    try {
-      await ref.read(repoProvider).submitFeedback(guide.id, kind, note, trialId: trialId);
-      ref.invalidate(trialsProvider(guide.householdId));
-      ref.invalidate(feedbackProvider(guide.id));
-      if (context.mounted) {
-        showSnack(context, 'Teşekkürler, sonucun rehbere eklendi');
-        context.go('/guides/${guide.id}');
-      }
-    } catch (e) {
-      if (context.mounted) showError(context, e);
-    }
-  }
-}
 
 class _Menu extends ConsumerWidget {
   const _Menu({required this.guide});

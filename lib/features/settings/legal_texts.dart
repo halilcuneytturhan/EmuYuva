@@ -1,10 +1,9 @@
-// Ürün içi taslak metinler. Şirket unvanı, adres ve iletişim bilgisi
-// doğrulanmadığı için yer tutucu olarak bırakıldı (bkz. docs/YAYIN_ONCESI.md).
+// Ürün içi metinler. docs/site/privacy.html ve terms.html ile aynı tutulmalı.
 
 const privacyDraft = '''
 Bu metin EmuYuva uygulamasında kişisel verilerin nasıl işlendiğini özetler.
 
-Veri sorumlusu: [YAYIN ÖNCESİ EKLENECEK: şirket unvanı, adres, iletişim]
+Veri sorumlusu: EmuYuva geliştiricisi. İletişim: m.oglu34@icloud.com
 
 İşlenen veriler
 • Hesap: e-posta adresi, görünen ad.
@@ -17,21 +16,21 @@ Amaçlar
 • Uygulamanın çalışması, içeriğin seçtiğin kişilerle paylaşılması, hatırlatma ve bildirimler, abonelik haklarının doğrulanması.
 
 Yapay zekâ
-• Sesli anlatımın metne dönüştürülmesi ve rehber taslağı hazırlanması için metin, servis sağlayıcılara sunucumuz üzerinden iletilir. Taslak kaydetmeden önce sana gösterilir.
+• "Sesle anlat" özelliğini kullanırsan, ses kaydın ve ondan çıkan metin yazıya dökülmesi ve rehber taslağı hazırlanması için sunucumuz üzerinden Google'a (Gemini API) iletilir. Bu yalnızca özelliği ilk kullanışında verdiğin açık izinle yapılır; izin vermezsen rehberi yazarak oluşturabilirsin. Taslak kaydetmeden önce sana gösterilir.
 
 Paylaşım ve görünürlük
 • "Sadece ben" içerikleri yuva sahibi ve yöneticiler dahil kimse göremez.
 • İçerikler reklam amacıyla kullanılmaz veya satılmaz.
 
 Hizmet sağlayıcılar
-• Barındırma ve veritabanı: Supabase. Bildirim: Firebase Cloud Messaging. Abonelik: RevenueCat. Yapay zekâ ve transkripsiyon sağlayıcıları: [YAYIN ÖNCESİ EKLENECEK].
+• Barındırma ve veritabanı: Supabase (sunucular İrlanda'da, Avrupa Birliği). Bildirim: Firebase Cloud Messaging. Abonelik: RevenueCat. Yapay zekâ ve ses kaydını metne dönüştürme: Google (Gemini API).
 
 Saklama ve silme
 • Silinen rehberler 30 gün çöp kutusunda tutulur, sonra kalıcı olarak silinir.
 • Hesabını uygulama içinden silebilirsin. Hesap silme mağaza aboneliğini iptal etmez.
 
 Hakların
-• Verilerini uygulama içinden dışa aktarabilir, düzeltebilir ve silebilirsin. Talepler için: [YAYIN ÖNCESİ EKLENECEK: destek adresi]
+• Verilerini uygulama içinden dışa aktarabilir, düzeltebilir ve silebilirsin. Talepler için: m.oglu34@icloud.com
 ''';
 
 const termsDraft = '''
@@ -42,5 +41,5 @@ EmuYuva, hanedeki günlük bilgi ve sorumlulukların paylaşılmasına yardımc�
 • Paylaştığın içerikten sen sorumlusun; başkalarına ait özel bilgileri izinleri olmadan ekleme.
 • Bildirimler ve hatırlatmalar cihaz ve işletim sistemi ayarlarına bağlıdır; her zaman zamanında ulaşacakları garanti edilemez.
 • Abonelikler App Store veya Google Play üzerinden yönetilir ve iptal edilene kadar yenilenir. Ücretsiz plana dönüldüğünde verilerin silinmez; plan sınırları yeni içerik eklemeyi kısıtlayabilir.
-• Hizmet sağlayıcı: [YAYIN ÖNCESİ EKLENECEK: şirket unvanı, adres, uygulanacak hukuk, iletişim]
+• Hizmet sağlayıcı: EmuYuva geliştiricisi; Türkiye Cumhuriyeti hukuku uygulanır. İletişim: m.oglu34@icloud.com
 ''';

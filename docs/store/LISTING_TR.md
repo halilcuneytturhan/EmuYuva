@@ -37,6 +37,6 @@ GİZLİLİK
 EmuYuva bir parola yöneticisi veya tıbbi karar aracı değildir.
 
 ## Adresler
-- Gizlilik: https://halilcuneytturhan.github.io/EmuYuva/privacy.html
-- Koşullar: https://halilcuneytturhan.github.io/EmuYuva/terms.html
-- Destek: https://halilcuneytturhan.github.io/EmuYuva/support.html
+- Gizlilik: https://halilcuneytturhan.github.io/EmuYuva/site/privacy.html
+- Koşullar: https://halilcuneytturhan.github.io/EmuYuva/site/terms.html
+- Destek: https://halilcuneytturhan.github.io/EmuYuva/site/support.html

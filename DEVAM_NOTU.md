@@ -1,4 +1,4 @@
-# EmuYuva — Devam Notu (son güncelleme: 2026-12-13)
+# EmuYuva — Devam Notu (son güncelleme: 2026-12-15)
 
 Yeni bir Claude hesabı / oturumu buradan devam etsin diye yazıldı. Önce bunu, sonra `README.md`'yi oku.
 
@@ -12,12 +12,9 @@ Yeni bir Claude hesabı / oturumu buradan devam etsin diye yazıldı. Önce bunu
 - Diğer projelerin notları: `Desktop\emuezan-main\docs\DEVAM_NOTU.md` (ortak kuralların kaynağı), `emufit\EMUFIT_DEVAM_OZETI.md`, `emumini\DEVAM_NOTU.md`, `emuboykot-main\DEVAM.md`, `emumakrofis-main\docs\DEVAM_NOTU.md`, `emuprompt\DEVAM_NOTU.md`, `emuastro\DEVAM_NOTU.md`, `gidertakip\DEVAM_NOTU.md`.
 
 ## GitHub
-- Repo: `halilcuneytturhan/emuyuva`.
-- **Ana dal artık `main`.** 2026-12-13'te açıldı ve şu dallar birleştirildi:
-  - `sadelestirme` (3d4a5de): prova ve geri bildirim gizlendi, görünürlük 2 seçenek, onaysız devir (`20261208000001_direct_handover.sql`), tek yuva.
-  - `claude/dazzling-ramanujan-5xmh6i` (8b38193): açılış sadeleştirildi, tek `assets/brand/logo.png`, tanıtım sayfaları.
-  - `iletisim-eposta` (f07a365): iletişim adresi e-posta yapıldı (`config/app_config.json`, `docs/site/*.html`).
-- Eski dallar silinmedi. GitHub'daki varsayılan dal hâlâ `claude/dazzling-ramanujan-5xmh6i` olabilir. Settings → Branches bölümünden `main` yapılmalı (kullanıcı yapar).
+- Repo: `halilcuneytturhan/EmuYuva` (eski adı `emuyuva`, yönlendirme var; yerel remote yeni adrese çevrildi).
+- **Tek dal `main`, GitHub'da da varsayılan dal o.** 2026-12-13'te `sadelestirme`, `claude/dazzling-ramanujan-5xmh6i` ve `iletisim-eposta` birleştirildi (onaysız devir, sade açılış, e-posta ile iletişim). 2026-12-15'te bütün eski dallar silindi; hiçbirinde `main`'de olmayan commit yoktu.
+- GitHub Pages: kaynak `main` / `/docs`. Sayfalar `docs/site/` altında olduğu için adresler `https://halilcuneytturhan.github.io/EmuYuva/site/{privacy,terms,support}.html` (açılıyor, kontrol edildi).
 - `gh` girişi PowerShell keyring'de.
 - **Doğrulanmadı:** Bu makinedeki Flutter SDK, projenin istediği 3.50.3'ten eski. Bu yüzden birleşik `main` üzerinde `flutter analyze` ve `flutter test` çalıştırılamadı. Önce Flutter güncellenmeli (`flutter upgrade`), sonra ikisi çalıştırılmalı.
 - Yeni sadeleştirme migration'ı (`direct_handover`) canlı Supabase'e uygulandı mı, belli değil. `npx supabase migration list` ile kontrol et. `db push` yalnız onayla yapılır.
@@ -31,14 +28,21 @@ Yeni bir Claude hesabı / oturumu buradan devam etsin diye yazıldı. Önce bunu
 ## Firebase
 - Proje `emuyuva`. APNs anahtarı yüklendi. Uygulama kimlikleri `config/app_config.json` dosyasında.
 
+## App Store ret incelemesi (2026-12-15, commit c0e2510)
+- Uygulama içindeki yasal metinler (`legal_texts.dart`) doldurulup web sayfalarıyla aynı yapıldı: veri sorumlusu "EmuYuva geliştiricisi", iletişim e-postası, Google (Gemini API), Türkiye hukuku. Şirket kurulursa unvan güncellenecek.
+- `PRIVACY_URL` / `TERMS_URL` ve `LISTING_TR.md` adresleri `/site/` yoluna çevrildi (eskileri 404 veriyordu).
+- iPad kapatıldı (`TARGETED_DEVICE_FAMILY = 1`), yalnız iPhone. iPad ekran görüntüsü gerekmez.
+- `PrivacyInfo.xcprivacy` içinden `PurchaseHistory` çıkarıldı (1.0'da satın alma yok). App Privacy formu `docs/store/APP_PRIVACY.md` ile aynı doldurulmalı.
+- **Açık nokta:** İnceleme notu devirde "karşı taraf kabul etmeli" diyor, son commit "onaysız devir" diyor, kodda kabul/reddet kartı hâlâ var. TestFlight'ta denenip `REVIEW_NOTES.md` ona göre düzeltilmeli.
+
 ## Kararlar
 - Yapay zekâ olarak Anthropic yerine Gemini kullanılıyor. Kullanıcıya bildirilen risk: ücretsiz katmanda Google içerikleri kullanabilir (KVKK).
-- 1.0 aboneliksiz çıkacak. RevenueCat 1.1'e kaldı.
+- 1.0 reklamsız ve aboneliksiz çıkacak (reklam kararı 2026-12-15: ATT/izleme yükü ve güven kaybı nedeniyle yok; gelir 1.1 aboneliğinden).
+- RevenueCat 1.1'e kaldı.
 - Ücretsiz plan: 8 kişi, 100 rehber, ayda 15 dakika.
 
 ## Sıradaki işler
-1. GitHub'da varsayılan dalı `main` yap.
-2. Flutter'ı güncelle, `main` üzerinde `flutter analyze` ve `flutter test` çalıştır.
-3. `direct_handover` migration'ını canlıya uygula (onayla).
-4. `main`'den yeni TestFlight derlemesi al. Denenecekler: bildirim izni, Gemini izin penceresi, iş devrinde diğer telefona bildirim gelmesi.
-5. Yayın öncesi kalanlar: SMTP, Gemini ücretli katman, GitHub Pages (`/docs`), App Privacy formu, yaş derecelendirmesi, demo hesap, ekran kaydı, avukat görüşü (KVKK yurt dışı aktarım).
+1. Flutter'ı güncelle, `main` üzerinde `flutter analyze` ve `flutter test` çalıştır (yapılmadı, bu makinedeki SDK eski).
+2. `direct_handover` migration'ını canlıya uygula (onayla).
+3. `main`'den yeni TestFlight derlemesi al. Denenecekler: bildirim izni, Gemini izin penceresi, iş devri (onaylı mı onaysız mı; inceleme notunu buna göre düzelt).
+4. Yayın öncesi kalanlar: SMTP, Gemini ücretli katman, App Privacy formu, yaş derecelendirmesi, demo hesap, ekran kaydı, avukat görüşü (KVKK yurt dışı aktarım).

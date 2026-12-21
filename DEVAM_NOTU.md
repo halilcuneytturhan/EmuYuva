@@ -40,7 +40,7 @@ Yeni bir Claude hesabı / oturumu buradan devam etsin diye yazıldı. Önce bunu
 - Giriş tek ekran: Başla / Davetle katıl / Giriş yap / Örnek yuvayı keşfet. Yuva adı hazır gelir ("Bizim Ev").
 - "+" bulunduğun sekmeye göre çalışır: Yuvam'da iş (`quick_add_sheet.dart`; dokunulan iş hemen eklenir, "Geri al" var), Rehberler'de rehber/ses, Ailem'de davet.
 - 3 sekme var ve adları görünür. İşler sekmesi kalktı; ana ekrandaki "Tüm işleri gör" ile açılır (`/tasks`).
-- CI'daki `e2e` işi onaysız devirden (13.12) beri kırık: `supabase/tests/e2e.ts` hâlâ kabul/reddet bekliyor.
+- CI'daki `e2e` işi düzeldi (2026-12-21): test onaysız devre uyarlandı, hesabı kaydetme akışı da posta dahil deneniyor.
 - Ana ekranda "Sıradakiler" bölümü ve yeni yuvada tek öneri kartı var. Davet tek düğme, ayarları "Seçenekler" altında.
 - Flutter 3.50.1 ile `flutter analyze` ve `flutter test` temiz. Gerçek cihazda ve canlı Supabase ile denenmedi.
 

@@ -28,7 +28,7 @@ class AppShell extends ConsumerWidget {
     final h = ref.watch(activeHouseholdProvider).value;
     // "+" bulunduğun sekmenin işini yapar: iş, rehber ya da davet.
     final (addLabel, onAdd) = switch (shell.currentIndex) {
-      1 => ('Rehber ekle', () => addGuide(context)),
+      1 => ('Rehber ekle', () => addGuide(context, ref)),
       2 when h != null && h.canManage => ('Aileni davet et', () => showInviteSheet(context, ref, h.id, myRole: h.myRole)),
       _ => ('Yeni iş ekle', () => showAddSheet(context)),
     };

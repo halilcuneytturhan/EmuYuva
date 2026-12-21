@@ -73,6 +73,8 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   const user = await requireUser(req);
   if (!user) return json({ error: "unauthorized" }, 401);
+  // Hesapsız kullanıcı sınırsız açılabilir; ücretli yapay zekâ kotası böyle aşılmasın.
+  if (user.anonymous) return json({ error: "account_required" }, 403);
 
   const body = await req.json().catch(() => ({}));
   const { action, household_id, idempotency_key } = body as Record<string, string>;

@@ -8,6 +8,7 @@ import '../../core/glass_nav.dart';
 import '../../core/turkish.dart';
 import '../../core/widgets.dart';
 import '../../data/models.dart';
+import '../auth/account.dart';
 import '../family/invite_sheet.dart';
 import '../tasks/quick_add_sheet.dart';
 import '../tasks/task_widgets.dart';
@@ -88,7 +89,7 @@ class _HomeBody extends ConsumerWidget {
           _ => [const SliverToBoxAdapter(child: SizedBox(height: 160, child: LoadingView()))],
         },
 
-        if (tasks.hasValue) SliverToBoxAdapter(child: _NextStep(household: h, noTasks: tasks.requireValue.isEmpty)),
+        if (tasks.hasValue) SliverToBoxAdapter(child: _NextStep(household: h, taskCount: tasks.requireValue.length)),
 
         // Sabitlenmiş rehberler
         ...switch (guides) {
@@ -174,25 +175,34 @@ class _HomeBody extends ConsumerWidget {
   }
 }
 
-/// Yeni yuvada aynı anda tek öneri: önce ilk iş, sonra aileyi davet.
+/// Aynı anda tek öneri: ilk iş, aileyi davet, hesapsızsa yuvayı kaydet
+/// (kaybedecek bir şeyi olunca kaydetme öne geçer).
 class _NextStep extends ConsumerWidget {
-  const _NextStep({required this.household, required this.noTasks});
+  const _NextStep({required this.household, required this.taskCount});
   final Household household;
-  final bool noTasks;
+  final int taskCount;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final members = ref.watch(membersProvider(household.id)).value;
     final alone = household.canManage && members != null && members.length == 1;
-    if (!noTasks && !alone) return const SizedBox.shrink();
-    final (icon, title, body) = noTasks
-        ? (Icons.add_task_rounded, 'İlk işini ekle', 'Dokun, işini seç, bitti.')
-        : (Icons.person_add_alt_1_rounded, 'Aileni davet et', 'İşleri birlikte paylaşın.');
+    final unsaved = ref.watch(unsavedAccountProvider);
+    final (IconData, String, String, VoidCallback) next;
+    if (taskCount == 0) {
+      next = (Icons.add_task_rounded, 'İlk işini ekle', 'Dokun, işini seç, bitti.', () => showAddSheet(context));
+    } else if (unsaved && (!alone || taskCount >= 3)) {
+      next = (Icons.verified_user_outlined, 'Yuvanı kaydet', 'Telefonun değişirse kaybolmasın.', () => context.push('/settings/save-account'));
+    } else if (alone) {
+      next = (Icons.person_add_alt_1_rounded, 'Aileni davet et', 'İşleri birlikte paylaşın.', () => showInviteSheet(context, ref, household.id, myRole: household.myRole));
+    } else {
+      return const SizedBox.shrink();
+    }
+    final (icon, title, body, onTap) = next;
     return Padding(
       padding: const EdgeInsets.fromLTRB(kSide, 22, kSide, 0),
       child: BandCard(
         band: Band.burgundy,
-        onTap: () => noTasks ? showAddSheet(context) : showInviteSheet(context, ref, household.id, myRole: household.myRole),
+        onTap: onTap,
         semanticLabel: title,
         child: Row(children: [
           Icon(icon, size: 30),

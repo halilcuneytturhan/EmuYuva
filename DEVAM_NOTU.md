@@ -44,6 +44,13 @@ Yeni bir Claude hesabı / oturumu buradan devam etsin diye yazıldı. Önce bunu
 - Ana ekranda "Sıradakiler" bölümü ve yeni yuvada tek öneri kartı var. Davet tek düğme, ayarları "Seçenekler" altında.
 - Flutter 3.50.1 ile `flutter analyze` ve `flutter test` temiz. Gerçek cihazda ve canlı Supabase ile denenmedi.
 
+## Hesapsız başla (2026-12-21)
+- Başla > ad yaz > yuva açılır (`start_screen.dart`, Supabase anonim giriş). Davetle katılma da hesapsız çalışır.
+- Sonradan "Yuvanı kaydet": e-posta > doğrulama > şifre (`save_account_screen.dart`). Kaydetmeden çıkışta uyarı var.
+- **Canlıda açılması gereken ayar (yapılmadı):** Supabase paneli > Authentication > Sign In / Providers > "Allow anonymous sign-ins". Kapalıyken "Başla" e-postayla kayıt ekranına düşer.
+- **Deploy bekliyor (yapılmadı):** `ai-guide` hesapsız kullanıcıya kapatıldı (ücretli kota aşılmasın). Ayar açılmadan önce deploy edilmeli.
+- Kaydedilmeden bırakılan hesapsız yuvalar için otomatik temizlik yok.
+
 ## Kararlar
 - Yapay zekâ olarak Anthropic yerine Gemini kullanılıyor. Kullanıcıya bildirilen risk: ücretsiz katmanda Google içerikleri kullanabilir (KVKK).
 - 1.0 reklamsız ve aboneliksiz çıkacak (reklam kararı 2026-12-15: ATT/izleme yükü ve güven kaybı nedeniyle yok; gelir 1.1 aboneliğinden).

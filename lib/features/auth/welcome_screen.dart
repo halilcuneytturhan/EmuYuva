@@ -47,13 +47,13 @@ class WelcomeScreen extends ConsumerWidget {
                       const SizedBox(height: 22),
                       FilledButton(
                         style: FilledButton.styleFrom(backgroundColor: Brand.gold, foregroundColor: Brand.burgundyDeep, minimumSize: const Size(64, 58)),
-                        onPressed: noBackend ? null : () => context.push('/auth?next=/create'),
+                        onPressed: noBackend ? null : () => context.push('/start'),
                         child: const Text('Başla', style: TextStyle(fontSize: 18)),
                       ),
                       const SizedBox(height: 10),
                       OutlinedButton(
                         style: OutlinedButton.styleFrom(foregroundColor: Brand.cream, side: const BorderSide(color: Colors.white30, width: 1.4)),
-                        onPressed: noBackend ? null : () => context.push('/auth?next=/join'),
+                        onPressed: noBackend ? null : () => context.push('/join'),
                         child: const Text('Davetle katıl'),
                       ),
                       if (noBackend)

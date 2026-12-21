@@ -46,6 +46,22 @@ await expectErr(C.c.rpc("accept_invite", { p_code: code }), "invite_invalid", "k
 const { data: names } = await B.c.from("household_members").select("user_id, profiles(display_name)").eq("household_id", h);
 ok(names?.length === 2, "üye listesi ve profiller görünüyor");
 
+console.log("1b) Hesapsız başla");
+const G = createClient(url, anon, { auth: { persistSession: false } });
+const { data: gs, error: gErr } = await G.auth.signInAnonymously({ options: { data: { display_name: "Zeynep" } } });
+ok(!gErr && gs.user?.is_anonymous, "hesapsız oturum açılıyor");
+const { data: gh, error: ghErr } = await G.rpc("create_household", { p_name: "Bizim Ev", p_timezone: "Europe/Istanbul" });
+ok(!ghErr && gh, "hesapsız kullanıcı yuva açabiliyor");
+const { data: gp } = await G.from("profiles").select("display_name").eq("id", gs.user!.id).single();
+ok(gp?.display_name === "Zeynep", "adı profile yazılıyor");
+const { data: gt, error: gtErr } = await G.rpc("create_task", { p: { household_id: gh, title: "Bulaşık", recurrence: "once", starts_on: "2027-01-01", assignee_id: gs.user!.id } });
+ok(!gtErr && gt, "hesapsız kullanıcı iş ekleyebiliyor");
+ok(!(await G.from("guides").select("id").eq("household_id", h)).data?.length, "hesapsız kullanıcı başka yuvayı göremiyor");
+const gAi = await G.functions.invoke("ai-guide", { body: { action: "draft", household_id: gh, idempotency_key: crypto.randomUUID(), transcript: "x" } });
+ok(gAi.error?.context?.status === 403, "hesapsız kullanıcı yapay zekâ kullanamıyor");
+const { data: gUp, error: gUpErr } = await G.auth.updateUser({ email: `zeynep+${stamp}@example.com`, data: { needs_password: true } });
+ok(!gUpErr && gUp.user?.new_email === `zeynep+${stamp}@example.com`, "hesapsız kullanıcı e-posta ekleyebiliyor");
+
 console.log("2) Görünürlük");
 const save = (c: SupabaseClient, g: Record<string, unknown>) => c.rpc("save_guide", { p_guide: { household_id: h, ...g } });
 const priv = (await save(A.c, { title: "Ayşe özel", visibility: "private", steps: ["gizli"] })).data.id;

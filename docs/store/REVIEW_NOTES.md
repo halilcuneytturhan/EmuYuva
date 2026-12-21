@@ -27,6 +27,8 @@ that person is away. The app is in Turkish. It is not a medical, financial or pa
 HOW TO REVIEW
 Option 1 - no account: on the first screen tap "Örnek yuvayı keşfet" (Explore sample home).
 All main screens open with separate sample data; nothing is sent to our server.
+An account is not required: "Başla" (Start) only asks for a display name. E-mail can be added
+later in Settings > "Yuvanı kaydet". Voice guides need a saved account.
 Option 2 - demo account (credentials in the Sign-in section): the account already has a
 home ("Yuva") with guides and tasks.
 

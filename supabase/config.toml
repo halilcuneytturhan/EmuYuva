@@ -1,6 +1,8 @@
 project_id = "emuyuva"
 
 [auth]
+# "Hesapsız başla": canlı projede de açılmalı (Authentication > Sign In / Providers).
+enable_anonymous_sign_ins = true
 site_url = "emuyuva://auth-callback"
 additional_redirect_urls = ["emuyuva://auth-callback"]
 

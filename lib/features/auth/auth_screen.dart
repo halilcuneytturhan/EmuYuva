@@ -7,6 +7,7 @@ import '../../app/config.dart';
 import '../../app/theme.dart';
 import '../../core/errors.dart';
 import '../../core/widgets.dart';
+import 'legal_notice.dart';
 
 enum _Mode { signIn, signUp, reset }
 
@@ -150,16 +151,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
               ] else
                 TextButton(onPressed: () => setState(() => _mode = _Mode.signIn), child: const Text('Giriş ekranına dön')),
               const SizedBox(height: 16),
-              Text.rich(
-                TextSpan(text: 'Devam ederek ', children: [
-                  WidgetSpan(child: GestureDetector(onTap: () => context.push('/legal/terms'), child: Text('Kullanım Koşulları', style: TextStyle(color: context.c.label, decoration: TextDecoration.underline)))),
-                  const TextSpan(text: ' ve '),
-                  WidgetSpan(child: GestureDetector(onTap: () => context.push('/legal/privacy'), child: Text('Gizlilik Metni', style: TextStyle(color: context.c.label, decoration: TextDecoration.underline)))),
-                  const TextSpan(text: '\'ni kabul etmiş olursun.'),
-                ]),
-                style: context.t.bodySmall,
-                textAlign: TextAlign.center,
-              ),
+              const LegalNotice(),
             ],
           ),
         ),

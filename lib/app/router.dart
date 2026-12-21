@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 
 import '../features/auth/auth_screen.dart';
 import '../features/auth/new_password_screen.dart';
+import '../features/auth/save_account_screen.dart';
+import '../features/auth/start_screen.dart';
 import '../features/auth/welcome_screen.dart';
 import '../features/family/family_screen.dart';
 import '../features/guides/guide_detail_screen.dart';
@@ -36,7 +38,7 @@ final routerProvider = Provider<GoRouter>((ref) {
     redirect: (context, state) {
       final mode = ref.read(appModeProvider);
       final loc = state.matchedLocation;
-      const open = ['/welcome', '/auth', '/legal', '/join'];
+      const open = ['/welcome', '/auth', '/start', '/legal', '/join'];
       if (mode == AppMode.signedOut) {
         return open.any(loc.startsWith) ? null : '/welcome';
       }
@@ -45,7 +47,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       }
       if (mode == AppMode.real) {
         final hs = ref.read(householdsProvider);
-        final setup = ['/setup', '/join', '/create', '/settings', '/legal'];
+        final setup = ['/setup', '/start', '/join', '/create', '/settings', '/legal'];
         if (hs.hasValue && hs.value!.isEmpty && !setup.any(loc.startsWith)) return '/setup';
       }
       return null;
@@ -53,6 +55,7 @@ final routerProvider = Provider<GoRouter>((ref) {
     routes: [
       GoRoute(path: '/welcome', builder: (_, _) => const WelcomeScreen()),
       GoRoute(path: '/auth', builder: (_, s) => AuthScreen(next: s.uri.queryParameters['next'])),
+      GoRoute(path: '/start', builder: (_, _) => const StartScreen()),
       GoRoute(path: '/setup', builder: (_, _) => const SetupChoiceScreen()),
       GoRoute(path: '/create', builder: (_, _) => const CreateHouseholdScreen()),
       GoRoute(path: '/join', builder: (_, s) => JoinScreen(initialCode: s.uri.queryParameters['code'])),
@@ -97,6 +100,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(path: 'notifications', builder: (_, _) => const NotificationSettingsScreen()),
           GoRoute(path: 'subscription', builder: (_, _) => const SubscriptionScreen()),
           GoRoute(path: 'delete-account', builder: (_, _) => const DeleteAccountScreen()),
+          GoRoute(path: 'save-account', builder: (_, _) => const SaveAccountScreen()),
           GoRoute(path: 'sync', builder: (_, _) => const SyncStatusScreen()),
           GoRoute(path: 'trash', builder: (_, _) => const TrashScreen()),
         ],

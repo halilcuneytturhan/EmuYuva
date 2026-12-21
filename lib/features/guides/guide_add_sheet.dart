@@ -1,14 +1,17 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/config.dart';
 import '../../core/widgets.dart';
+import '../auth/account.dart';
 
 /// Rehberler sekmesinin "+" düğmesi: doğrudan yazma ekranı; sesle anlatma
-/// açıksa önce tek soruluk seçim.
-Future<void> addGuide(BuildContext context) async {
+/// açıksa önce tek soruluk seçim. Ücretli yapay zekâ kotası sınırsız hesapla
+/// aşılmasın diye hesapsız kullanıcıya ses seçeneği sunulmaz (sunucu da reddeder).
+Future<void> addGuide(BuildContext context, WidgetRef ref) async {
   var route = '/guide/new';
-  if (AppConfig.aiEnabled) {
+  if (AppConfig.aiEnabled && ref.read(accountProvider)?.guest != true) {
     final choice = await showModalBottomSheet<String>(
       context: context,
       useRootNavigator: true,

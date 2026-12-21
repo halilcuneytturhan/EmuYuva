@@ -20,26 +20,34 @@ import '../../core/widgets.dart';
 import '../../data/models.dart';
 import '../../services/notifications.dart';
 import '../../services/purchases.dart';
+import '../auth/account.dart';
 import 'legal_texts.dart';
 
 final _profileProvider = FutureProvider.autoDispose<Profile>((ref) => ref.watch(repoProvider).myProfile());
 
-Future<void> signOut(BuildContext context, WidgetRef ref) async {
+/// Kullanıcı vazgeçerse false döner.
+Future<bool> signOut(BuildContext context, WidgetRef ref) async {
+  if (ref.read(accountProvider)?.guest ?? false) {
+    final ok = await confirm(context, 'Yuvan kaybolacak',
+        'Hesabını kaydetmedin. Çıkarsan bu yuvaya bir daha giremezsin. Önce "Yuvanı kaydet"e dokunabilirsin. Verilerini sunucudan da silmek istersen "Hesabı sil"i kullan.', ok: 'Yine de çık', destructive: true);
+    if (!ok || !context.mounted) return false;
+  }
   final pending = ref.read(pendingOpsProvider).value ?? const [];
   if (pending.isNotEmpty) {
     final ok = await confirm(context, 'Gönderilmemiş değişiklikler var',
         '${pending.length} işlem henüz sunucuya gönderilmedi. Çıkış yaparsan bu cihazdaki bekleyen değişiklikler silinir.', ok: 'Yine de çıkış yap', destructive: true);
-    if (!ok) return;
+    if (!ok) return false;
   }
   if (ref.read(appModeProvider) == AppMode.demo) {
     ref.read(demoModeProvider.notifier).set(false);
-    return;
+    return true;
   }
   await NotificationService.instance.clearAll();
   await ref.read(localStoreProvider).purgeAll();
   await ref.read(activeHouseholdIdProvider.notifier).select(null);
   await purchaseService.logOut().catchError((_) {});
   await Supabase.instance.client.auth.signOut();
+  return true;
 }
 
 class SettingsScreen extends ConsumerWidget {
@@ -48,6 +56,7 @@ class SettingsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final demo = ref.watch(appModeProvider) == AppMode.demo;
+    final account = ref.watch(accountProvider);
     final profile = ref.watch(_profileProvider);
     final h = ref.watch(activeHouseholdProvider).value;
     final theme = ref.watch(themeModeProvider);
@@ -66,7 +75,9 @@ class SettingsScreen extends ConsumerWidget {
       appBar: AppBar(title: const Text('Profil ve ayarlar')),
       body: ListView(padding: const EdgeInsets.only(bottom: 40), children: [
         const SectionLabel('Profil'),
-        tile(Icons.person_outline_rounded, profile.value?.displayName ?? '…', sub: demo ? 'Örnek yuva' : Supabase.instance.client.auth.currentUser?.email, onTap: demo ? null : () => _editName(context, ref, profile.value?.displayName ?? '')),
+        tile(Icons.person_outline_rounded, profile.value?.displayName ?? '…', sub: demo ? 'Örnek yuva' : account?.email ?? 'Hesap kaydedilmedi', onTap: demo ? null : () => _editName(context, ref, profile.value?.displayName ?? '')),
+        if (ref.watch(unsavedAccountProvider))
+          tile(Icons.verified_user_outlined, 'Yuvanı kaydet', sub: 'Telefonun değişirse kaybolmasın', color: context.c.label, onTap: () => context.push('/settings/save-account')),
         if (h != null) ...[
           const SectionLabel('Yuva'),
           tile(Icons.cottage_outlined, h.name, sub: h.timezone, onTap: h.myRole == MemberRole.owner && !demo ? () => _renameHousehold(context, ref, h) : null),
@@ -104,8 +115,8 @@ class SettingsScreen extends ConsumerWidget {
             onTap: AppConfig.supportEmail.isEmpty ? null : () => launchUrl(Uri(scheme: 'mailto', path: AppConfig.supportEmail, query: 'subject=EmuYuva destek'))),
         const SectionLabel('Hesap'),
         tile(Icons.logout_rounded, demo ? 'Örnek yuvadan çık' : 'Oturumu kapat', onTap: () async {
-          await signOut(context, ref);
-          if (context.mounted) context.go('/welcome');
+          final out = await signOut(context, ref);
+          if (out && context.mounted) context.go('/welcome');
         }),
         if (!demo) tile(Icons.person_remove_outlined, 'Hesabı sil', color: context.c.danger, onTap: () => context.push('/settings/delete-account')),
       ]),

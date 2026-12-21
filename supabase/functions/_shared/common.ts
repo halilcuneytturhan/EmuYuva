@@ -16,12 +16,12 @@ export function admin(): SupabaseClient {
 }
 
 /** İsteği yapan kullanıcıyı JWT'den doğrular. */
-export async function requireUser(req: Request): Promise<{ id: string } | null> {
+export async function requireUser(req: Request): Promise<{ id: string; anonymous: boolean } | null> {
   const token = req.headers.get("Authorization")?.replace("Bearer ", "");
   if (!token) return null;
   const { data, error } = await admin().auth.getUser(token);
   if (error || !data.user) return null;
-  return { id: data.user.id };
+  return { id: data.user.id, anonymous: data.user.is_anonymous ?? false };
 }
 
 /** Sabit zamanlı karşılaştırma */

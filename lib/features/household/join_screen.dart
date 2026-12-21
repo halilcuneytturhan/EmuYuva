@@ -6,6 +6,8 @@ import '../../app/providers.dart';
 import '../../app/theme.dart';
 import '../../core/widgets.dart';
 import '../../data/models.dart';
+import '../auth/account.dart';
+import '../auth/legal_notice.dart';
 
 /// Davet kodu → yuva önizlemesi → kabul.
 class JoinScreen extends ConsumerStatefulWidget {
@@ -19,8 +21,11 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
   late final _code = TextEditingController(text: widget.initialCode ?? '');
   ({String householdName, int memberCount, MemberRole role, bool alreadyMember})? _preview;
 
+  final _name = TextEditingController();
+
   @override
   void dispose() {
+    _name.dispose();
     _code.dispose();
     super.dispose();
   }
@@ -32,9 +37,16 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
       showSnack(context, 'Davet kodu 10 karakterdir.');
       return;
     }
+    if (ref.read(appModeProvider) == AppMode.signedOut && _name.text.trim().isEmpty) {
+      showSnack(context, 'Adını yaz.');
+      return;
+    }
     try {
+      await ensureSession(ref, _name.text.trim());
       final p = await ref.read(repoProvider).previewInvite(_normalized);
-      setState(() => _preview = p);
+      if (mounted) setState(() => _preview = p);
+    } on GuestDisabled {
+      if (mounted) context.push('/auth?next=${Uri.encodeQueryComponent('/join?code=$_normalized')}');
     } catch (e) {
       if (mounted) showError(context, e);
     }
@@ -54,6 +66,7 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
   @override
   Widget build(BuildContext context) {
     final p = _preview;
+    final signedOut = ref.watch(appModeProvider) == AppMode.signedOut;
     final role = switch (p?.role) { MemberRole.admin => 'Yönetici', _ => 'Üye' };
     return Scaffold(
       appBar: AppBar(title: const Text('Davetle katıl')),
@@ -66,11 +79,21 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
             style: const TextStyle(fontFamily: mono, fontSize: 22, letterSpacing: 3, fontWeight: FontWeight.w700),
             decoration: const InputDecoration(labelText: 'Davet kodu', hintText: 'ABCD23EFGH'),
             onChanged: (_) => setState(() => _preview = null),
-            onSubmitted: (_) => _check(),
+            onSubmitted: (_) => signedOut ? null : _check(),
           ),
+          if (signedOut) ...[
+            const SizedBox(height: 12),
+            TextField(
+              controller: _name,
+              maxLength: 60,
+              textCapitalization: TextCapitalization.words,
+              decoration: const InputDecoration(labelText: 'Adın', helperText: 'Ailen seni bu adla görecek.', counterText: ''),
+              onSubmitted: (_) => _check(),
+            ),
+          ],
           const SizedBox(height: 16),
           if (p == null)
-            BusyButton(label: 'Daveti kontrol et', onPressed: _check)
+            BusyButton(label: signedOut ? 'Devam' : 'Daveti kontrol et', onPressed: _check)
           else ...[
             BandCard(
               band: Band.burgundy,
@@ -91,6 +114,7 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
             Text('Katıldığında bu yuvanın ortak rehberlerini ve işlerini görebilirsin. Diğer üyelerin "Sadece ben" içeriklerine erişemezsin.',
                 style: context.t.bodySmall),
           ],
+          if (signedOut) ...[const SizedBox(height: 16), const LegalNotice()],
         ]),
       ),
     );

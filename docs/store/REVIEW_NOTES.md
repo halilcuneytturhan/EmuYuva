@@ -5,11 +5,19 @@ yoktu. Bu not Apple'ın o mesajda sorduğu her konuyu baştan cevaplar. Aşağı
 olduğu gibi App Store Connect'e yapıştırılır (inceleme ekibi İngilizce okur).
 
 ## Gönderimden önce doldurulacaklar
+Sunucu (sırayla; yapılmadan derleme gönderilmez, not metni bunlara güveniyor):
+- [ ] `npx supabase migration list` ile bak; `20261208000001_direct_handover` canlıda yoksa `npx supabase db push`.
+      Yoksa devredilen iş karşıya geçmez, yanıtlanamayan istek olarak kalır.
+- [ ] `npx supabase functions deploy ai-guide`
+- [ ] Panel > Authentication > Sign In / Providers > "Allow anonymous sign-ins" açık.
+- [ ] Panel > Authentication > SMTP: kendi posta sunucun. Varsayılan posta saatlik çok sınırlıdır; kayıt ve "Yuvanı kaydet" e-postaları gitmez.
+
+App Store Connect:
 - [ ] Demo hesap: canlı projede açılır, e-postası doğrulanır, içinde bir yuva, 2 rehber ve 2 iş olur.
       E-posta ve şifre **yalnız** App Store Connect'teki Sign-in alanına yazılır; bu dosyaya yazılmaz.
 - [ ] Ekran kaydı: gerçek iPhone'dan, uygulama silinip yeniden yüklenerek, açılıştan başlayarak.
-      Sıra: kayıt / giriş → yuva → rehber oluştur → iş ekle ve tamamla → işi devret →
-      Sesle anlat (izin penceresi görünsün) → Ayarlar → Hesabı sil. Sessiz, 720p yeterli.
+      Sıra: Başla (ad yaz) → iş ekle ve tamamla → rehber yaz → Ayarlar > Yuvanı kaydet; sonra demo
+      hesapla giriş → işi devret → Sesle anlat (izin penceresi görünsün) → Ayarlar → Hesabı sil. Sessiz, 720p yeterli.
       App Review Information → Attachment'a yüklenir.
 - [ ] İletişim bilgileri: ad, telefon (+90 biçiminde), e-posta. Ev adresi yazılmaz.
 
@@ -32,11 +40,11 @@ later in Settings > "Yuvanı kaydet". Voice guides need a saved account.
 Option 2 - demo account (credentials in the Sign-in section): the account already has a
 home ("Yuva") with guides and tasks.
 
-Main features and where to find them (bottom bar icons, left to right):
+Main features and where to find them (bottom tabs, left to right):
 1. Yuvam (Home): today's and upcoming tasks.
 2. Rehberler (Guides): open a guide, or tap the gold "+" button on this tab to create one.
 3. Tasks (on Yuvam): tap "+" and tap a ready-made task to add it; mark a task done; on a task tap "Devret" to hand it
-   over to another member (they must accept).
+   over to another member (it moves to them immediately and they are notified).
 4. Ailem (Family): invite a member with an invite code.
 5. Rehberler > "+" > "Sesle anlat" (Tell by voice): see AI section below.
 6. Settings (top right on Yuvam) > "Hesabı sil": deletes the account and its data inside the
@@ -52,8 +60,8 @@ THIRD-PARTY SERVICES
 - No advertising, no analytics, no tracking. No in-app purchases in this version.
 
 PERMISSIONS
-Microphone: requested only when the user taps record in "Sesle anlat". Photos: only when
-the user attaches a photo to a guide. Notifications: optional.
+Microphone: requested only when the user taps record in "Sesle anlat". Camera and photos:
+only when the user attaches a photo to a guide. Notifications: optional.
 
 REGIONAL DIFFERENCES
 None. The app works the same in every country; the content language is Turkish.

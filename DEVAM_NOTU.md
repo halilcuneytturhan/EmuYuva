@@ -33,7 +33,6 @@ Yeni bir Claude hesabı / oturumu buradan devam etsin diye yazıldı. Önce bunu
 - `PRIVACY_URL` / `TERMS_URL` ve `LISTING_TR.md` adresleri `/site/` yoluna çevrildi (eskileri 404 veriyordu).
 - iPad kapatıldı (`TARGETED_DEVICE_FAMILY = 1`), yalnız iPhone. iPad ekran görüntüsü gerekmez.
 - `PrivacyInfo.xcprivacy` içinden `PurchaseHistory` çıkarıldı (1.0'da satın alma yok). App Privacy formu `docs/store/APP_PRIVACY.md` ile aynı doldurulmalı.
-- **Açık nokta:** İnceleme notu devirde "karşı taraf kabul etmeli" diyor, son commit "onaysız devir" diyor, kodda kabul/reddet kartı hâlâ var. TestFlight'ta denenip `REVIEW_NOTES.md` ona göre düzeltilmeli.
 
 ## Açılış ve kolay kullanım (2026-12-21)
 - Splash EmuAstro ile aynı tasarım (`splash_screen.dart`): `layer_emu/arc.png` katmanları, "YUVA" yazısı, yükleme çubuğu, ışıklar; zodyak yerine ev simgeli çark. Katmanların kaynağı `branding/logo.png`.
@@ -43,6 +42,11 @@ Yeni bir Claude hesabı / oturumu buradan devam etsin diye yazıldı. Önce bunu
 - CI'daki `e2e` işi düzeldi (2026-12-21): test onaysız devre uyarlandı, hesabı kaydetme akışı da posta dahil deneniyor.
 - Ana ekranda "Sıradakiler" bölümü ve yeni yuvada tek öneri kartı var. Davet tek düğme, ayarları "Seçenekler" altında.
 - Flutter 3.50.1 ile `flutter analyze` ve `flutter test` temiz. Gerçek cihazda ve canlı Supabase ile denenmedi.
+
+## App Store hazırlığı (2026-12-21)
+- Mağaza metni, inceleme notu, gizlilik tablosu ve ekran görüntüleri güncel uygulamaya uyarlandı. Gizli olan "Eksik bilgi provası" metinden çıktı.
+- iOS dili Türkçe olarak bildirildi, uygulama dikey yöne kilitlendi (yalnız dikeyde denendi).
+- Gönderim öncesi yapılacaklar `docs/store/REVIEW_NOTES.md` başında. Derleme Codemagic'te `ios-app-store` ile elle başlatılır.
 
 ## Hesapsız başla (2026-12-21)
 - Başla > ad yaz > yuva açılır (`start_screen.dart`, Supabase anonim giriş). Davetle katılma da hesapsız çalışır.

@@ -67,9 +67,16 @@ void main() {
   testWidgets('rehberler', (t) => shot(t, 'guides', Brightness.light, '/guides'));
   testWidgets('işler', (t) => shot(t, 'tasks', Brightness.light, '/tasks'));
 
-  for (final (n, r) in [('1_yuvam', '/home'), ('2_rehberler', '/guides'), ('3_isler', '/tasks'), ('4_ailem', '/family')]) {
+  for (final (n, r) in [('1_yuvam', '/home'), ('3_rehberler', '/guides'), ('4_ailem', '/family')]) {
     testWidgets('mağaza $n', (t) => shot(t, 'store_$n', Brightness.light, r, store: true));
   }
+
+  testWidgets('mağaza 2_is_ekle', (t) async {
+    await shot(t, 'store_1_yuvam', Brightness.light, '/home', store: true);
+    await t.tap(find.bySemanticsLabel('Yeni iş ekle'));
+    await t.pumpAndSettle();
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('out/store_2_is_ekle.png'));
+  });
 
   testWidgets('splash', (tester) async {
     tester.view.physicalSize = const Size(390 * 2, 844 * 2);

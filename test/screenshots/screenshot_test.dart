@@ -107,8 +107,6 @@ void main() {
     await shot(t, 'home_light', Brightness.light, '/home');
     await t.tap(find.bySemanticsLabel('Yeni iş ekle'));
     await t.pumpAndSettle();
-    await t.tap(find.widgetWithText(ChoiceChip, 'Bulaşık'));
-    await t.pumpAndSettle();
     await expectLater(find.byType(MaterialApp), matchesGoldenFile('out/quick_add.png'));
   });
 }

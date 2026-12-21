@@ -14,7 +14,7 @@ gerektiğinde devralmasını sağlayan, Türkçe öncelikli bir Flutter uygulama
 |---|---|
 | Uygulama | Flutter 3.50 / Dart, `material_ui` |
 | Durum | Riverpod 3 (`lib/app/providers.dart`) |
-| Yönlendirme | go_router, `StatefulShellRoute` ile 4 sekme (`lib/app/router.dart`) |
+| Yönlendirme | go_router, `StatefulShellRoute` ile 3 sekme (`lib/app/router.dart`) |
 | Backend | Supabase Auth, PostgreSQL (RLS + RPC), private Storage, Edge Functions |
 | Yerel | Drift: önbellek + çevrimdışı yazma kuyruğu (`lib/data/local_store.dart`) |
 | Oturum | `flutter_secure_storage` (Keychain / Keystore) |
@@ -31,8 +31,8 @@ gerektiğinde devralmasını sağlayan, Türkçe öncelikli bir Flutter uygulama
 
 - Renkler logodan: bordo `#440820`, altın `#F2B233`, krem `#F6E7C9` (`lib/app/theme.dart`).
 - Açılış (EmuAstro ile aynı): EMU harfleri → altın yuva yayı çizilir → "YUVA" belirir → ince yükleme çubuğu; arkada ışıklar ve ev simgeli çark.
-- Kolaylık: "+" → işi seç → "Ekle" (kişi: ben, zaman: bugün hazır gelir).
-- Alt menü (EmuFit dili): buzlu cam kapsül, yalnız ikonlar, kayan seçim hapı; yanında altın "+" düğmesi.
+- Kolaylık: "+" → işe dokun, eklendi (ben ve bugün hazır seçili; "Geri al" var).
+- Alt menü (EmuFit dili): buzlu cam kapsül, üç adlı sekme (Yuvam, Rehberler, Ailem), kayan seçim hapı; yanında bulunduğun sekmeye göre ekleyen altın "+".
 - Ekranlar (EmuAstro dili): sıcak kırık beyaz sayfa, mono bölüm etiketleri, kalın başlıklar, sedefli renkli bantlar.
 - Yazı tipleri: Figtree, Inter Tight, IBM Plex Mono (SIL OFL).
 

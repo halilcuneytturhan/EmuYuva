@@ -61,7 +61,6 @@ final routerProvider = Provider<GoRouter>((ref) {
         branches: [
           StatefulShellBranch(routes: [GoRoute(path: '/home', builder: (_, _) => const HomeScreen())]),
           StatefulShellBranch(routes: [GoRoute(path: '/guides', builder: (_, _) => const GuidesScreen())]),
-          StatefulShellBranch(routes: [GoRoute(path: '/tasks', builder: (_, _) => const TasksScreen())]),
           StatefulShellBranch(routes: [GoRoute(path: '/family', builder: (_, _) => const FamilyScreen())]),
         ],
       ),
@@ -80,6 +79,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(path: 'history', parentNavigatorKey: rootNavigatorKey, builder: (_, s) => GuideHistoryScreen(guideId: s.pathParameters['id']!)),
         ],
       ),
+      GoRoute(path: '/tasks', parentNavigatorKey: rootNavigatorKey, builder: (_, _) => const TasksScreen()),
       GoRoute(path: '/task/new', parentNavigatorKey: rootNavigatorKey, builder: (_, s) => TaskEditorScreen(guideId: s.uri.queryParameters['guide'], prefillTitle: s.uri.queryParameters['title'])),
       GoRoute(
         path: '/tasks/:id',

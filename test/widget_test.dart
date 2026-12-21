@@ -42,7 +42,7 @@ void main() {
       await pump(tester, size: size, scale: scale, b: b);
       expect(find.text('Yuvam'), findsWidgets);
       expect(find.textContaining('Örnek yuvadasın'), findsOneWidget);
-      for (final label in ['Rehberler, sekme 2 / 4', 'İşler, sekme 3 / 4', 'Ailem, sekme 4 / 4']) {
+      for (final label in ['Rehberler, sekme 2 / 3', 'Ailem, sekme 3 / 3']) {
         await tester.tap(find.bySemanticsLabel(label));
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
@@ -51,26 +51,76 @@ void main() {
     });
   }
 
-  testWidgets('üç dokunuşla iş eklenir: + → iş → Ekle', (tester) async {
+  testWidgets('iki dokunuşla iş eklenir ve geri alınır', (tester) async {
     await pump(tester, size: const Size(390, 844), scale: 1, b: Brightness.light);
     await tester.tap(find.bySemanticsLabel('Yeni iş ekle'));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(ChoiceChip, 'Bulaşık'));
+    await tester.tap(find.text('Bulaşık'));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(FilledButton, 'Ekle'));
-    await tester.pumpAndSettle();
-    expect(find.text('Ne yapılacak?'), findsNothing);
+    expect(find.text('İşe dokun, eklensin'), findsNothing);
     expect(find.widgetWithText(ListTile, 'Bulaşık'), findsOneWidget);
-    expect(find.textContaining('Bulaşık eklendi'), findsOneWidget);
+    await tester.tap(find.text('Geri al'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(ListTile, 'Bulaşık'), findsNothing);
   });
 
-  testWidgets('hızlı ekleme küçük ekranda ve büyük yazıda taşmaz', (tester) async {
+  testWidgets('ekleme bildirimi kendiliğinden kapanır', (tester) async {
+    await pump(tester, size: const Size(390, 844), scale: 1, b: Brightness.light);
+    await tester.tap(find.bySemanticsLabel('Yeni iş ekle'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Market'));
+    await tester.pumpAndSettle();
+    expect(find.text('Geri al'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 6));
+    await tester.pumpAndSettle();
+    expect(find.text('Geri al'), findsNothing);
+  });
+
+  testWidgets('elle yazılan iş seçilen kişiye eklenir', (tester) async {
+    await pump(tester, size: const Size(390, 844), scale: 1, b: Brightness.light);
+    await tester.tap(find.bySemanticsLabel('Yeni iş ekle'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Can (örnek)'));
+    await tester.enterText(find.byType(TextField), 'Camları sil');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    final tile = find.widgetWithText(ListTile, 'Camları sil');
+    expect(tile, findsOneWidget);
+    expect(find.descendant(of: tile, matching: find.textContaining('Can (örnek)')), findsOneWidget);
+  });
+
+  testWidgets('"+" sekmeye göre rehber ya da davet açar', (tester) async {
+    await pump(tester, size: const Size(390, 844), scale: 1, b: Brightness.light);
+    await tester.tap(find.bySemanticsLabel('Ailem, sekme 3 / 3'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.bySemanticsLabel('Aileni davet et'));
+    await tester.pumpAndSettle();
+    expect(find.text('Davet kodunu oluştur'), findsOneWidget);
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+    await tester.tap(find.bySemanticsLabel('Rehberler, sekme 2 / 3'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.bySemanticsLabel('Rehber ekle'));
+    await tester.pumpAndSettle();
+    expect(find.text('Rehberler'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('hızlı ekleme ve tüm işler küçük ekranda, büyük yazıda taşmaz', (tester) async {
     await pump(tester, size: const Size(320, 568), scale: 2, b: Brightness.dark);
     await tester.tap(find.bySemanticsLabel('Yeni iş ekle'));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    // İş seçilmeden eklenemez.
-    expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Ekle')).onPressed, isNull);
+    tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Tüm işleri gör'), 200, scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Tüm işleri gör'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Tüm işleri gör'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text('Tüm işler'), findsOneWidget);
   });
 
   test('hızlı seçim iş düzenine doğru çevrilir', () {

@@ -12,19 +12,19 @@ class NavEntry {
 }
 
 /// EmuFit'teki alt menünün EmuYuva sürümü: kenardan içeride yüzen buzlu
-/// cam kapsül, yalnız ikonlar ve seçili sekmenin arkasında kayan hap.
-/// Sekme adı erişilebilirlik etiketi olarak kalır. Sağında belirgin
-/// "Ekle" düğmesi durur.
+/// cam kapsül, ikon + sekme adı ve seçili sekmenin arkasında kayan hap.
+/// Sağında belirgin "Ekle" düğmesi durur; ne eklediği sekmeye göre değişir.
 class GlassNavBar extends StatelessWidget {
-  const GlassNavBar({super.key, required this.items, required this.selectedIndex, required this.onSelected, required this.onAdd});
+  const GlassNavBar({super.key, required this.items, required this.selectedIndex, required this.onSelected, required this.onAdd, required this.addLabel});
 
   final List<NavEntry> items;
   final int selectedIndex;
   final ValueChanged<int> onSelected;
   final VoidCallback onAdd;
+  final String addLabel;
 
   static const double barHeight = 62;
-  static const double _inset = 7;
+  static const double _inset = 6;
 
   /// İçeriğin altta kalmaması için gereken boşluk.
   static double reservedHeight(BuildContext context) => barHeight + 16 + MediaQuery.paddingOf(context).bottom;
@@ -107,7 +107,7 @@ class GlassNavBar extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 10),
-            _AddButton(onTap: onAdd, dark: dark),
+            _AddButton(onTap: onAdd, label: addLabel, dark: dark),
           ]),
         ),
       ),
@@ -133,24 +133,29 @@ class _NavButton extends StatelessWidget {
           onTap: onTap,
           radius: 30,
           child: Center(
-            child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 200),
-              child: Icon(selected ? entry.selectedIcon : entry.icon, key: ValueKey(selected), size: 26, color: color.withValues(alpha: selected ? 1 : 0.62)),
-            ),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              AnimatedSwitcher(
+                duration: const Duration(milliseconds: 200),
+                child: Icon(selected ? entry.selectedIcon : entry.icon, key: ValueKey(selected), size: 24, color: color.withValues(alpha: selected ? 1 : 0.7)),
+              ),
+              const SizedBox(height: 2),
+              Text(entry.label, maxLines: 1, style: TextStyle(fontSize: 12, height: 1.15, fontWeight: selected ? FontWeight.w800 : FontWeight.w600, color: color.withValues(alpha: selected ? 1 : 0.75))),
+            ]),
           ),
         ),
       );
 }
 
 class _AddButton extends StatelessWidget {
-  const _AddButton({required this.onTap, required this.dark});
+  const _AddButton({required this.onTap, required this.label, required this.dark});
   final VoidCallback onTap;
+  final String label;
   final bool dark;
 
   @override
   Widget build(BuildContext context) => Semantics(
         button: true,
-        label: 'Yeni iş ekle',
+        label: label,
         excludeSemantics: true,
         child: Material(
           shape: const CircleBorder(),

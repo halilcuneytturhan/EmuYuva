@@ -43,7 +43,7 @@ class WelcomeScreen extends ConsumerWidget {
                           textAlign: TextAlign.center,
                           style: TextStyle(fontFamily: 'InterTight', fontWeight: FontWeight.w900, fontSize: 30, height: 1.12, color: Brand.cream)),
                       const SizedBox(height: 10),
-                      const Text('İşi seç, kişiyi seç, ekle. Hepsi bu.', textAlign: TextAlign.center, style: TextStyle(fontSize: 16, color: Colors.white70)),
+                      const Text('İşe dokun, eklensin. Hepsi bu.', textAlign: TextAlign.center, style: TextStyle(fontSize: 16, color: Colors.white70)),
                       const SizedBox(height: 22),
                       FilledButton(
                         style: FilledButton.styleFrom(backgroundColor: Brand.gold, foregroundColor: Brand.burgundyDeep, minimumSize: const Size(64, 58)),

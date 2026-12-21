@@ -6,6 +6,8 @@ import '../../app/providers.dart';
 import '../../app/theme.dart';
 import '../../core/glass_nav.dart';
 import '../../core/widgets.dart';
+import '../family/invite_sheet.dart';
+import '../guides/guide_add_sheet.dart';
 import '../tasks/quick_add_sheet.dart';
 
 class AppShell extends ConsumerWidget {
@@ -15,7 +17,6 @@ class AppShell extends ConsumerWidget {
   static const _items = [
     NavEntry(Icons.cottage_outlined, Icons.cottage_rounded, 'Yuvam'),
     NavEntry(Icons.menu_book_outlined, Icons.menu_book_rounded, 'Rehberler'),
-    NavEntry(Icons.check_circle_outline_rounded, Icons.check_circle_rounded, 'İşler'),
     NavEntry(Icons.people_outline_rounded, Icons.people_rounded, 'Ailem'),
   ];
 
@@ -24,6 +25,13 @@ class AppShell extends ConsumerWidget {
     ref.watch(syncControllerProvider);
     final demo = ref.watch(appModeProvider) == AppMode.demo;
     final online = ref.watch(connectivityProvider).value ?? true;
+    final h = ref.watch(activeHouseholdProvider).value;
+    // "+" bulunduğun sekmenin işini yapar: iş, rehber ya da davet.
+    final (addLabel, onAdd) = switch (shell.currentIndex) {
+      1 => ('Rehber ekle', () => addGuide(context)),
+      2 when h != null && h.canManage => ('Aileni davet et', () => showInviteSheet(context, ref, h.id, myRole: h.myRole)),
+      _ => ('Yeni iş ekle', () => showAddSheet(context)),
+    };
     return Scaffold(
       extendBody: true,
       body: Column(children: [
@@ -35,7 +43,8 @@ class AppShell extends ConsumerWidget {
         items: _items,
         selectedIndex: shell.currentIndex,
         onSelected: (i) => shell.goBranch(i, initialLocation: i == shell.currentIndex),
-        onAdd: () => showAddSheet(context),
+        addLabel: addLabel,
+        onAdd: onAdd,
       ),
     );
   }

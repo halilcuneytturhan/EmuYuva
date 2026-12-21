@@ -38,7 +38,9 @@ Yeni bir Claude hesabı / oturumu buradan devam etsin diye yazıldı. Önce bunu
 ## Açılış ve kolay kullanım (2026-12-21)
 - Splash EmuAstro ile aynı tasarım (`splash_screen.dart`): `layer_emu/arc.png` katmanları, "YUVA" yazısı, yükleme çubuğu, ışıklar; zodyak yerine ev simgeli çark. Katmanların kaynağı `branding/logo.png`.
 - Giriş tek ekran: Başla / Davetle katıl / Giriş yap / Örnek yuvayı keşfet. Yuva adı hazır gelir ("Bizim Ev").
-- "+" hızlı ekleme (`quick_add_sheet.dart`): işi seç, Ekle. Ayrıntılı form ve rehber aynı panelin altında.
+- "+" bulunduğun sekmeye göre çalışır: Yuvam'da iş (`quick_add_sheet.dart`; dokunulan iş hemen eklenir, "Geri al" var), Rehberler'de rehber/ses, Ailem'de davet.
+- 3 sekme var ve adları görünür. İşler sekmesi kalktı; ana ekrandaki "Tüm işleri gör" ile açılır (`/tasks`).
+- CI'daki `e2e` işi onaysız devirden (13.12) beri kırık: `supabase/tests/e2e.ts` hâlâ kabul/reddet bekliyor.
 - Ana ekranda "Sıradakiler" bölümü ve yeni yuvada tek öneri kartı var. Davet tek düğme, ayarları "Seçenekler" altında.
 - Flutter 3.50.1 ile `flutter analyze` ve `flutter test` temiz. Gerçek cihazda ve canlı Supabase ile denenmedi.
 

@@ -32,11 +32,11 @@ home ("Yuva") with guides and tasks.
 
 Main features and where to find them (bottom bar icons, left to right):
 1. Yuvam (Home): today's and upcoming tasks.
-2. Rehberler (Guides): open a guide, or tap the gold "+" button > "Rehber yaz" to create one.
-3. İşler (Tasks): tap "+", pick a ready-made task, tap "Ekle"; mark a task done; on a task tap "Devret" to hand it
+2. Rehberler (Guides): open a guide, or tap the gold "+" button on this tab to create one.
+3. Tasks (on Yuvam): tap "+" and tap a ready-made task to add it; mark a task done; on a task tap "Devret" to hand it
    over to another member (they must accept).
 4. Ailem (Family): invite a member with an invite code.
-5. "+" > "Sesle anlat" (Tell by voice): see AI section below.
+5. Rehberler > "+" > "Sesle anlat" (Tell by voice): see AI section below.
 6. Settings (top right on Yuvam) > "Hesabı sil": deletes the account and its data inside the
    app (guideline 5.1.1(v)).
 

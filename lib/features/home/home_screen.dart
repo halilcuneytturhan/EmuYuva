@@ -96,7 +96,7 @@ class _HomeBody extends ConsumerWidget {
               const SliverToBoxAdapter(child: SectionLabel('Sabitlenmiş rehberler')),
               SliverToBoxAdapter(
                 child: SizedBox(
-                  height: 132,
+                  height: 36 + MediaQuery.textScalerOf(context).scale(96), // büyük yazıda taşmaz
                   child: ListView.separated(
                     scrollDirection: Axis.horizontal,
                     padding: const EdgeInsets.symmetric(horizontal: kSide),
@@ -160,6 +160,16 @@ class _HomeBody extends ConsumerWidget {
         ),
       if (unassigned.isNotEmpty) section('Kimse üstlenmedi', unassigned),
       if (next.isNotEmpty) section('Sıradakiler', next.take(5).toList()),
+      if (all.isNotEmpty)
+        SliverToBoxAdapter(
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: Padding(
+              padding: const EdgeInsets.only(left: 8, top: 4),
+              child: TextButton(onPressed: () => context.push('/tasks'), child: const Text('Tüm işleri gör')),
+            ),
+          ),
+        ),
     ];
   }
 }
@@ -176,7 +186,7 @@ class _NextStep extends ConsumerWidget {
     final alone = household.canManage && members != null && members.length == 1;
     if (!noTasks && !alone) return const SizedBox.shrink();
     final (icon, title, body) = noTasks
-        ? (Icons.add_task_rounded, 'İlk işini ekle', 'Dokun, işi seç, ekle.')
+        ? (Icons.add_task_rounded, 'İlk işini ekle', 'Dokun, işini seç, bitti.')
         : (Icons.person_add_alt_1_rounded, 'Aileni davet et', 'İşleri birlikte paylaşın.');
     return Padding(
       padding: const EdgeInsets.fromLTRB(kSide, 22, kSide, 0),

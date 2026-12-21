@@ -51,10 +51,10 @@ class TaskDetailScreen extends ConsumerWidget {
               padding: EdgeInsets.zero,
               child: Column(children: [
                 _row(context, Icons.event_outlined, 'Tarih', '${trDate(t.dueOn, weekday: true)}${t.series.dueTime != null ? ', ${t.series.dueTime}' : ''}'),
-                _row(context, Icons.repeat_rounded, 'Tekrar', recurrenceLabel(t.series)),
+                if (t.series.recurrence != Recurrence.once) _row(context, Icons.repeat_rounded, 'Tekrar', recurrenceLabel(t.series)),
                 _row(context, Icons.person_outline_rounded, 'Sorumlu', name(t.assigneeId)),
                 if (t.series.backupId != null) _row(context, Icons.support_outlined, 'Yedek kişi', name(t.series.backupId)),
-                _row(context, Icons.flag_outlined, 'Öncelik', ['Düşük', 'Normal', 'Yüksek'][t.series.priority]),
+                if (t.series.priority != 1) _row(context, Icons.flag_outlined, 'Öncelik', ['Düşük', 'Normal', 'Yüksek'][t.series.priority]),
                 if (t.series.remindMinutesBefore != null) _row(context, Icons.notifications_none_rounded, 'Hatırlatma', t.series.remindMinutesBefore == 0 ? 'Zamanında' : '${t.series.remindMinutesBefore} dk önce'),
               ]),
             ),
@@ -117,11 +117,7 @@ class TaskDetailScreen extends ConsumerWidget {
                   },
                 ),
               const SizedBox(height: 4),
-              Row(children: [
-                if (t.status == TaskStatus.open)
-                  Expanded(child: TextButton(onPressed: () => _status(context, ref, t, TaskStatus.inProgress, refresh), child: const Text('Başladım'))),
-                Expanded(child: TextButton(onPressed: () => _status(context, ref, t, TaskStatus.cancelled, refresh), child: const Text('İptal et'))),
-              ]),
+              TextButton(onPressed: () => _status(context, ref, t, TaskStatus.cancelled, refresh), child: const Text('İşi iptal et')),
             ] else
               OutlinedButton(onPressed: () => _status(context, ref, t, TaskStatus.open, refresh), child: const Text('Yeniden aç')),
           ]);

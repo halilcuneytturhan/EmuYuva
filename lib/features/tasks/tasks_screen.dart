@@ -2,10 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/providers.dart';
-import '../../core/glass_nav.dart';
 import '../../core/widgets.dart';
 import '../../data/models.dart';
-import '../home/home_screen.dart' show HeaderBar;
 import 'task_widgets.dart';
 
 enum TaskFilter { mine, all, today, upcoming, overdue }
@@ -30,7 +28,7 @@ class TasksScreen extends ConsumerStatefulWidget {
 }
 
 class _TasksScreenState extends ConsumerState<TasksScreen> {
-  TaskFilter _filter = TaskFilter.mine;
+  TaskFilter _filter = TaskFilter.all;
 
   static const _labels = {
     TaskFilter.mine: 'Bana ait',
@@ -44,6 +42,7 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
   Widget build(BuildContext context) {
     final hh = ref.watch(activeHouseholdProvider);
     return Scaffold(
+      appBar: AppBar(title: const Text('Tüm işler')),
       body: AsyncBody(
         value: hh,
         builder: (h) {
@@ -53,7 +52,6 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
           return RefreshIndicator(
             onRefresh: () async => refreshHousehold(ref, h.id),
             child: CustomScrollView(slivers: [
-              const SliverToBoxAdapter(child: HeaderBar(title: 'İşler')),
               SliverToBoxAdapter(
                 child: SizedBox(
                   height: 56,
@@ -61,7 +59,7 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
                     scrollDirection: Axis.horizontal,
                     padding: const EdgeInsets.fromLTRB(kSide, 10, kSide, 0),
                     children: [
-                      for (final f in const [TaskFilter.mine, TaskFilter.all, TaskFilter.overdue])
+                      for (final f in const [TaskFilter.all, TaskFilter.mine, TaskFilter.overdue])
                         Padding(
                           padding: const EdgeInsets.only(right: 8),
                           child: ChoiceChip(label: Text(_labels[f]!), selected: _filter == f, onSelected: (_) => setState(() => _filter = f)),
@@ -80,7 +78,6 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
                           child: StateView(
                             icon: Icons.task_alt_rounded,
                             title: _filter == TaskFilter.overdue ? 'Geciken iş yok' : 'Burada iş yok',
-                            body: 'Yeni bir iş eklemek için alttaki + düğmesine dokun.',
                           ),
                         ),
                       ];
@@ -90,7 +87,7 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
                 AsyncError(:final error) => [SliverFillRemaining(hasScrollBody: false, child: StateView.error(error, onRetry: () => ref.invalidate(tasksProvider(h.id))))],
                 _ => [const SliverFillRemaining(hasScrollBody: false, child: LoadingView())],
               },
-              SliverToBoxAdapter(child: SizedBox(height: GlassNavBar.reservedHeight(context) + 16)),
+              SliverToBoxAdapter(child: SizedBox(height: MediaQuery.paddingOf(context).bottom + 24)),
             ]),
           );
         },

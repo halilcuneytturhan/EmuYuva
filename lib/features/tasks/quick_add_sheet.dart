@@ -3,7 +3,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../app/config.dart';
 import '../../app/providers.dart';
 import '../../app/theme.dart';
 import '../../core/errors.dart';
@@ -44,7 +43,8 @@ TaskSeries quickSeries(String title, QuickWhen when, String? assigneeId, DateTim
   );
 }
 
-/// "+" düğmesi: işi seç → Ekle. Kişi ve zaman hazır gelir (ben, bugün).
+/// "+" düğmesi: işe dokun, eklendi. Kişi ve zaman hazır gelir (ben, bugün);
+/// yanlış dokunuş bildirimdeki "Geri al" ile silinir.
 Future<void> showAddSheet(BuildContext context) => showModalBottomSheet<void>(
       context: context,
       useRootNavigator: true,
@@ -63,6 +63,7 @@ class _QuickAddSheetState extends ConsumerState<_QuickAddSheet> {
   final _title = TextEditingController();
   late String? _who = ref.read(repoProvider).currentUserId;
   QuickWhen _when = QuickWhen.today;
+  bool _busy = false;
 
   @override
   void dispose() {
@@ -70,20 +71,38 @@ class _QuickAddSheetState extends ConsumerState<_QuickAddSheet> {
     super.dispose();
   }
 
-  void _pick(String title) {
-    HapticFeedback.selectionClick();
-    FocusScope.of(context).unfocus();
-    setState(() => _title.text = title);
-  }
-
-  Future<void> _add(String householdId) async {
-    final series = quickSeries(_title.text, _when, _who, DateTime.now());
+  Future<void> _add(String householdId, String title) async {
+    if (_busy || title.trim().isEmpty) return;
+    setState(() => _busy = true);
+    HapticFeedback.lightImpact();
+    final series = quickSeries(title, _when, _who, DateTime.now());
+    final repo = ref.read(repoProvider);
+    final container = ProviderScope.containerOf(context, listen: false);
+    final messenger = ScaffoldMessenger.of(context);
     try {
-      await ref.read(repoProvider).createTask(householdId, series);
-      refreshHousehold(ref, householdId);
-      if (!mounted) return;
-      showSnack(context, '${series.title} eklendi · ${_when.label}');
-      Navigator.pop(context);
+      final id = await repo.createTask(householdId, series);
+      container.invalidate(tasksProvider(householdId));
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(
+          persist: false,
+          duration: const Duration(seconds: 5),
+          content: Text('${series.title} eklendi · ${_when.label}'),
+          action: SnackBarAction(
+            label: 'Geri al',
+            textColor: Brand.gold,
+            onPressed: () async {
+              // Panel kapandı; yalnız yakalanan nesneler kullanılır.
+              try {
+                await repo.setTaskStatus(id, TaskStatus.cancelled);
+              } catch (e) {
+                messenger.showSnackBar(SnackBar(content: Text(AppError.from(e).message)));
+              }
+              container.invalidate(tasksProvider(householdId));
+            },
+          ),
+        ));
+      if (mounted) Navigator.pop(context);
     } catch (e) {
       if (!mounted) return;
       // Hata bildirimi panelin arkasında kalmasın.
@@ -95,6 +114,7 @@ class _QuickAddSheetState extends ConsumerState<_QuickAddSheet> {
           actions: [TextButton(onPressed: () => Navigator.pop(c), child: const Text('Tamam'))],
         ),
       );
+      if (mounted) setState(() => _busy = false);
     }
   }
 
@@ -112,70 +132,92 @@ class _QuickAddSheetState extends ConsumerState<_QuickAddSheet> {
     final me = ref.watch(repoProvider).currentUserId;
     final title = _title.text.trim();
 
-    Widget label(String text) => Padding(
-          padding: const EdgeInsets.only(top: 20, bottom: 10),
-          child: Semantics(header: true, child: Text(text, style: context.t.titleMedium)),
-        );
-
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: SafeArea(
         top: false,
-        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Flexible(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(horizontal: kSide),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                Semantics(header: true, child: Text('Ne yapılacak?', style: context.t.headlineSmall)),
-                const SizedBox(height: 14),
-                Wrap(spacing: 8, runSpacing: 8, children: [
-                  for (final (icon, name) in quickTasks)
-                    ChoiceChip(
-                      avatar: Icon(icon, size: 20, color: title == name ? context.c.onButton : context.c.label),
-                      label: Text(name),
-                      selected: title == name,
-                      onSelected: (_) => _pick(name),
-                    ),
-                ]),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: _title,
-                  maxLength: 120,
-                  textCapitalization: TextCapitalization.sentences,
-                  textInputAction: TextInputAction.done,
-                  decoration: const InputDecoration(hintText: 'Ya da kendin yaz', counterText: ''),
-                  onChanged: (_) => setState(() {}),
-                ),
-                if (members.length > 1) ...[
-                  label('Kim yapacak?'),
-                  Wrap(spacing: 8, runSpacing: 8, children: [
-                    for (final m in members)
-                      ChoiceChip(label: Text(m.userId == me ? 'Ben' : m.name), selected: _who == m.userId, onSelected: (_) => setState(() => _who = m.userId)),
-                    ChoiceChip(label: const Text('Fark etmez'), selected: _who == null, onSelected: (_) => setState(() => _who = null)),
-                  ]),
-                ],
-                label('Ne zaman?'),
-                Wrap(spacing: 8, runSpacing: 8, children: [
-                  for (final w in QuickWhen.values) ChoiceChip(label: Text(w.label), selected: _when == w, onSelected: (_) => setState(() => _when = w)),
-                ]),
-                const SizedBox(height: 8),
-                Wrap(spacing: 4, children: [
-                  TextButton(
-                    onPressed: () => _open(title.isEmpty ? '/task/new' : '/task/new?title=${Uri.encodeQueryComponent(title)}'),
-                    child: const Text('Saat ve ayrıntı ekle'),
-                  ),
-                  TextButton(onPressed: () => _open('/guide/new'), child: const Text('Rehber yaz')),
-                  if (AppConfig.aiEnabled) TextButton(onPressed: () => _open('/guide/voice'), child: const Text('Sesle anlat')),
-                ]),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(kSide, 0, kSide, 12),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Semantics(header: true, child: Text('İşe dokun, eklensin', style: context.t.headlineSmall)),
+            const SizedBox(height: 14),
+            if (members.length > 1) ...[
+              Wrap(spacing: 8, children: [
+                for (final m in members)
+                  ChoiceChip(label: Text(m.userId == me ? 'Ben' : m.name), selected: _who == m.userId, onSelected: (_) => setState(() => _who = m.userId)),
               ]),
+              const SizedBox(height: 4),
+            ],
+            Wrap(spacing: 8, children: [
+              for (final w in QuickWhen.values) ChoiceChip(label: Text(w.label), selected: _when == w, onSelected: (_) => setState(() => _when = w)),
+            ]),
+            const SizedBox(height: 14),
+            for (var i = 0; i < quickTasks.length; i += 2)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: IntrinsicHeight(
+                  child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    Expanded(child: _TaskButton(quickTasks[i], onTap: _busy ? null : () => _add(h.id, quickTasks[i].$2))),
+                    const SizedBox(width: 10),
+                    Expanded(child: _TaskButton(quickTasks[i + 1], onTap: _busy ? null : () => _add(h.id, quickTasks[i + 1].$2))),
+                  ]),
+                ),
+              ),
+            TextField(
+              controller: _title,
+              maxLength: 120,
+              textCapitalization: TextCapitalization.sentences,
+              textInputAction: TextInputAction.done,
+              decoration: InputDecoration(
+                hintText: 'Başka bir iş yaz',
+                counterText: '',
+                suffixIcon: IconButton(
+                  tooltip: 'Yazdığın işi ekle',
+                  icon: Icon(Icons.arrow_circle_up_rounded, size: 32, color: title.isEmpty ? context.c.muted : context.c.label),
+                  onPressed: title.isEmpty || _busy ? null : () => _add(h.id, title),
+                ),
+              ),
+              onChanged: (_) => setState(() {}),
+              onSubmitted: (v) => _add(h.id, v),
             ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(kSide, 8, kSide, 12),
-            child: BusyButton(label: 'Ekle', onPressed: title.isEmpty ? null : () => _add(h.id)),
-          ),
-        ]),
+            TextButton(
+              onPressed: () => _open(title.isEmpty ? '/task/new' : '/task/new?title=${Uri.encodeQueryComponent(title)}'),
+              child: const Text('Saat ve ayrıntı ekle'),
+            ),
+          ]),
+        ),
       ),
     );
   }
+}
+
+/// Büyük, tek dokunuşluk hazır iş düğmesi.
+class _TaskButton extends StatelessWidget {
+  const _TaskButton(this.task, {required this.onTap});
+  final (IconData, String) task;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        button: true,
+        child: Material(
+          color: context.c.panel,
+          borderRadius: BorderRadius.circular(18),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 60),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                child: Row(children: [
+                  Icon(task.$1, size: 26, color: context.c.label),
+                  const SizedBox(width: 10),
+                  Expanded(child: Text(task.$2, style: context.t.titleMedium)),
+                ]),
+              ),
+            ),
+          ),
+        ),
+      );
 }

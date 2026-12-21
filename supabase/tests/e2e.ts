@@ -59,8 +59,28 @@ ok(!gtErr && gt, "hesapsız kullanıcı iş ekleyebiliyor");
 ok(!(await G.from("guides").select("id").eq("household_id", h)).data?.length, "hesapsız kullanıcı başka yuvayı göremiyor");
 const gAi = await G.functions.invoke("ai-guide", { body: { action: "draft", household_id: gh, idempotency_key: crypto.randomUUID(), transcript: "x" } });
 ok(gAi.error?.context?.status === 403, "hesapsız kullanıcı yapay zekâ kullanamıyor");
-const { data: gUp, error: gUpErr } = await G.auth.updateUser({ email: `zeynep+${stamp}@example.com`, data: { needs_password: true } });
-ok(!gUpErr && gUp.user?.new_email === `zeynep+${stamp}@example.com`, "hesapsız kullanıcı e-posta ekleyebiliyor");
+// Hesabı kaydet: e-posta → bağlantı → şifre → başka cihazdan giriş
+const gMail = `zeynep+${stamp}@example.com`;
+const { error: gUpErr } = await G.auth.updateUser({ email: gMail, data: { needs_password: true } }, { emailRedirectTo: "emuyuva://auth-callback" });
+if (gUpErr) console.log(`  e-posta ekleme hatası: ${gUpErr.code} ${gUpErr.message}`);
+ok(!gUpErr, "hesapsız kullanıcı e-posta ekleyebiliyor");
+const mailpit = Deno.env.get("MAILPIT_URL") ?? "http://127.0.0.1:54324";
+let link: string | undefined;
+for (let i = 0; i < 20 && !link; i++) {
+  const list = await (await fetch(`${mailpit}/api/v1/messages`)).json();
+  const m = list.messages?.find((x: { To: { Address: string }[] }) => x.To.some((t) => t.Address === gMail));
+  if (m) link = (await (await fetch(`${mailpit}/api/v1/message/${m.ID}`)).json()).HTML.match(/href="([^"]*\/verify[^"]*)"/)?.[1].replaceAll("&amp;", "&");
+  else await new Promise((r) => setTimeout(r, 500));
+}
+ok(link, "doğrulama bağlantısı e-postayla geldi");
+await (await fetch(link!, { redirect: "manual" })).body?.cancel();
+const { data: gRef } = await G.auth.refreshSession();
+ok(gRef.user?.email === gMail && !gRef.user?.is_anonymous, "bağlantıdan sonra hesap kalıcı oldu");
+ok(gRef.user?.user_metadata.needs_password === true, "şifre adımı bekliyor");
+ok(!(await G.auth.updateUser({ password: "Parola-12345", data: { needs_password: false } })).error, "şifre belirlenebiliyor");
+const G2 = createClient(url, anon, { auth: { persistSession: false } });
+ok(!(await G2.auth.signInWithPassword({ email: gMail, password: "Parola-12345" })).error, "başka cihazdan girilebiliyor");
+ok((await G2.from("task_occurrences").select("id").eq("household_id", gh)).data?.length === 1, "yuva ve işler yerinde duruyor");
 
 console.log("2) Görünürlük");
 const save = (c: SupabaseClient, g: Record<string, unknown>) => c.rpc("save_guide", { p_guide: { household_id: h, ...g } });
@@ -104,18 +124,16 @@ ok(series?.due_on === "2027-02-28", "31 → şubatın son günü");
 const { count } = await A.c.from("task_occurrences").select("id", { count: "exact", head: true }).eq("household_id", h);
 ok(count === 2, "mükerrer gerçekleşme yok");
 const { data: hv } = await A.c.rpc("request_handover", { p_occurrence: r1.data, p_to: B.id, p_note: "Seyahatteyim", p_share_guide: false });
-const [acc1, acc2] = await Promise.all([B.c.rpc("respond_handover", { p_handover: hv, p_accept: true }), B.c.rpc("respond_handover", { p_handover: hv, p_accept: false })]);
-ok([acc1, acc2].filter((r) => !r.error).length === 1, "aynı devre eşzamanlı iki yanıttan yalnız biri geçiyor");
 const { data: after } = await A.c.from("task_occurrences").select("assignee_id").eq("id", r1.data).single();
 const { data: hvRow } = await A.c.from("handovers").select("status").eq("id", hv).single();
-ok((hvRow?.status === "accepted") === (after?.assignee_id === B.id), "sorumlu, devrin sonucuyla tutarlı");
+ok(hvRow?.status === "accepted" && after?.assignee_id === B.id, "devir onay beklemeden hemen geçiyor");
+await expectErr(B.c.rpc("respond_handover", { p_handover: hv, p_accept: false }), "handover_resolved", "tamamlanmış devir sonradan reddedilemiyor");
 
 console.log("5) Özel rehbere bağlı iş devri bilgi sızdırmıyor");
 const { data: occP } = await A.c.rpc("create_task", { p: { household_id: h, title: "Özel iş", guide_id: priv, starts_on: "2026-12-10", assignee_id: A.id } });
 const { data: chk } = await A.c.rpc("handover_access_check", { p_occurrence: occP, p_to: B.id });
 ok(chk?.[0]?.recipient_can_view === false, "alıcının erişimi olmadığı gösteriliyor");
-const { data: hv2 } = await A.c.rpc("request_handover", { p_occurrence: occP, p_to: B.id, p_note: "", p_share_guide: false });
-await B.c.rpc("respond_handover", { p_handover: hv2, p_accept: true });
+ok(!(await A.c.rpc("request_handover", { p_occurrence: occP, p_to: B.id, p_note: "", p_share_guide: false })).error, "özel rehbere bağlı iş devredildi");
 ok(!(await B.c.from("guides").select("id").eq("id", priv)).data?.length, "devir sonrası özel rehber hâlâ kapalı");
 
 console.log("6) Prova geri bildirimi");

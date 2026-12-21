@@ -35,7 +35,7 @@ jobs:
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
-      - run: supabase start -x studio,imgproxy,vector,logflare,supavisor,mailpit,realtime
+      - run: supabase start -x studio,imgproxy,vector,logflare,supavisor,realtime
       - run: |
           printf 'REVENUECAT_WEBHOOK_AUTH=e2e-test-auth\nCRON_SECRET=e2e\n' > /tmp/fn.env
           supabase functions serve --env-file /tmp/fn.env > /tmp/fn.log 2>&1 &

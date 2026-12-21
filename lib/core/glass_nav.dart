@@ -150,7 +150,7 @@ class _AddButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Semantics(
         button: true,
-        label: 'Yeni ekle: rehber veya iş',
+        label: 'Yeni iş ekle',
         excludeSemantics: true,
         child: Material(
           shape: const CircleBorder(),

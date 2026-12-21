@@ -30,7 +30,8 @@ gerektiğinde devralmasını sağlayan, Türkçe öncelikli bir Flutter uygulama
 ### Tasarım
 
 - Renkler logodan: bordo `#440820`, altın `#F2B233`, krem `#F6E7C9` (`lib/app/theme.dart`).
-- Açılış (EmuEzan/EmuPrompt dili): EMU harfleri → altın yuva yayı çizilir → "Yuva" yükselir → ince altın yükleme çubuğu.
+- Açılış (EmuAstro ile aynı): EMU harfleri → altın yuva yayı çizilir → "YUVA" belirir → ince yükleme çubuğu; arkada ışıklar ve ev simgeli çark.
+- Kolaylık: "+" → işi seç → "Ekle" (kişi: ben, zaman: bugün hazır gelir).
 - Alt menü (EmuFit dili): buzlu cam kapsül, yalnız ikonlar, kayan seçim hapı; yanında altın "+" düğmesi.
 - Ekranlar (EmuAstro dili): sıcak kırık beyaz sayfa, mono bölüm etiketleri, kalın başlıklar, sedefli renkli bantlar.
 - Yazı tipleri: Figtree, Inter Tight, IBM Plex Mono (SIL OFL).

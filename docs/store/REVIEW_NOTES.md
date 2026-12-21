@@ -31,9 +31,9 @@ Option 2 - demo account (credentials in the Sign-in section): the account alread
 home ("Yuva") with guides and tasks.
 
 Main features and where to find them (bottom bar icons, left to right):
-1. Yuvam (Home): today's tasks and recent activity.
+1. Yuvam (Home): today's and upcoming tasks.
 2. Rehberler (Guides): open a guide, or tap the gold "+" button > "Rehber yaz" to create one.
-3. İşler (Tasks): tap "+" > "İş ekle"; mark a task done; on a task tap "Devret" to hand it
+3. İşler (Tasks): tap "+", pick a ready-made task, tap "Ekle"; mark a task done; on a task tap "Devret" to hand it
    over to another member (they must accept).
 4. Ailem (Family): invite a member with an invite code.
 5. "+" > "Sesle anlat" (Tell by voice): see AI section below.

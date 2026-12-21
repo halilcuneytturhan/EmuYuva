@@ -1,4 +1,4 @@
-# EmuYuva — Devam Notu (son güncelleme: 2026-12-15)
+# EmuYuva — Devam Notu (son güncelleme: 2026-12-21)
 
 Yeni bir Claude hesabı / oturumu buradan devam etsin diye yazıldı. Önce bunu, sonra `README.md`'yi oku.
 
@@ -35,6 +35,13 @@ Yeni bir Claude hesabı / oturumu buradan devam etsin diye yazıldı. Önce bunu
 - `PrivacyInfo.xcprivacy` içinden `PurchaseHistory` çıkarıldı (1.0'da satın alma yok). App Privacy formu `docs/store/APP_PRIVACY.md` ile aynı doldurulmalı.
 - **Açık nokta:** İnceleme notu devirde "karşı taraf kabul etmeli" diyor, son commit "onaysız devir" diyor, kodda kabul/reddet kartı hâlâ var. TestFlight'ta denenip `REVIEW_NOTES.md` ona göre düzeltilmeli.
 
+## Açılış ve kolay kullanım (2026-12-21)
+- Splash EmuAstro ile aynı tasarım (`splash_screen.dart`): `layer_emu/arc.png` katmanları, "YUVA" yazısı, yükleme çubuğu, ışıklar; zodyak yerine ev simgeli çark. Katmanların kaynağı `branding/logo.png`.
+- Giriş tek ekran: Başla / Davetle katıl / Giriş yap / Örnek yuvayı keşfet. Yuva adı hazır gelir ("Bizim Ev").
+- "+" hızlı ekleme (`quick_add_sheet.dart`): işi seç, Ekle. Ayrıntılı form ve rehber aynı panelin altında.
+- Ana ekranda "Sıradakiler" bölümü ve yeni yuvada tek öneri kartı var. Davet tek düğme, ayarları "Seçenekler" altında.
+- Flutter 3.50.1 ile `flutter analyze` ve `flutter test` temiz. Gerçek cihazda ve canlı Supabase ile denenmedi.
+
 ## Kararlar
 - Yapay zekâ olarak Anthropic yerine Gemini kullanılıyor. Kullanıcıya bildirilen risk: ücretsiz katmanda Google içerikleri kullanabilir (KVKK).
 - 1.0 reklamsız ve aboneliksiz çıkacak (reklam kararı 2026-12-15: ATT/izleme yükü ve güven kaybı nedeniyle yok; gelir 1.1 aboneliğinden).
@@ -42,7 +49,7 @@ Yeni bir Claude hesabı / oturumu buradan devam etsin diye yazıldı. Önce bunu
 - Ücretsiz plan: 8 kişi, 100 rehber, ayda 15 dakika.
 
 ## Sıradaki işler
-1. Flutter'ı güncelle, `main` üzerinde `flutter analyze` ve `flutter test` çalıştır (yapılmadı, bu makinedeki SDK eski).
+1. (Yapıldı, 2026-12-21) `flutter analyze` ve `flutter test`.
 2. `direct_handover` migration'ını canlıya uygula (onayla).
 3. `main`'den yeni TestFlight derlemesi al. Denenecekler: bildirim izni, Gemini izin penceresi, iş devri (onaylı mı onaysız mı; inceleme notunu buna göre düzelt).
 4. Yayın öncesi kalanlar: SMTP, Gemini ücretli katman, App Privacy formu, yaş derecelendirmesi, demo hesap, ekran kaydı, avukat görüşü (KVKK yurt dışı aktarım).

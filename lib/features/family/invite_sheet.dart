@@ -50,29 +50,34 @@ class _InviteSheetState extends ConsumerState<_InviteSheet> {
           padding: const EdgeInsets.fromLTRB(kSide, 0, kSide, kSide),
           child: _code == null
               ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  Text('Davet oluştur', style: context.t.headlineSmall),
-                  const SizedBox(height: 16),
-                  Text('Rol', style: context.t.titleSmall),
-                  const SizedBox(height: 8),
-                  Wrap(spacing: 8, children: [
-                    ChoiceChip(label: const Text('Üye'), selected: _role == MemberRole.member, onSelected: (_) => setState(() => _role = MemberRole.member)),
-                    if (widget.myRole == MemberRole.owner)
-                      ChoiceChip(label: const Text('Yönetici'), selected: _role == MemberRole.admin, onSelected: (_) => setState(() => _role = MemberRole.admin)),
-                  ]),
-                  const SizedBox(height: 16),
-                  Text('Kaç kişi kullanabilir?', style: context.t.titleSmall),
-                  const SizedBox(height: 8),
-                  Wrap(spacing: 8, children: [
-                    for (final n in [1, 3, 5]) ChoiceChip(label: Text('$n kişi'), selected: _uses == n, onSelected: (_) => setState(() => _uses = n)),
-                  ]),
-                  const SizedBox(height: 16),
-                  Text('Geçerlilik', style: context.t.titleSmall),
-                  const SizedBox(height: 8),
-                  Wrap(spacing: 8, children: [
-                    for (final d in [1, 7, 30]) ChoiceChip(label: Text(d == 1 ? '1 gün' : '$d gün'), selected: _days == d, onSelected: (_) => setState(() => _days = d)),
-                  ]),
-                  const SizedBox(height: 24),
+                  Text('Aileni davet et', style: context.t.headlineSmall),
+                  const SizedBox(height: 6),
+                  Text('Bir kod oluştur ve gönder. Kod $_days gün geçerli, $_uses kişi kullanabilir.', style: context.t.bodyMedium?.copyWith(color: context.c.muted)),
+                  const SizedBox(height: 20),
                   BusyButton(label: 'Davet kodunu oluştur', onPressed: _create),
+                  const SizedBox(height: 8),
+                  MoreOptions(title: 'Seçenekler', children: [
+                    if (widget.myRole == MemberRole.owner) ...[
+                      Text('Rol', style: context.t.titleSmall),
+                      const SizedBox(height: 8),
+                      Wrap(spacing: 8, children: [
+                        ChoiceChip(label: const Text('Üye'), selected: _role == MemberRole.member, onSelected: (_) => setState(() => _role = MemberRole.member)),
+                        ChoiceChip(label: const Text('Yönetici'), selected: _role == MemberRole.admin, onSelected: (_) => setState(() => _role = MemberRole.admin)),
+                      ]),
+                      const SizedBox(height: 16),
+                    ],
+                    Text('Kaç kişi kullanabilir?', style: context.t.titleSmall),
+                    const SizedBox(height: 8),
+                    Wrap(spacing: 8, children: [
+                      for (final n in [1, 3, 5]) ChoiceChip(label: Text('$n kişi'), selected: _uses == n, onSelected: (_) => setState(() => _uses = n)),
+                    ]),
+                    const SizedBox(height: 16),
+                    Text('Geçerlilik', style: context.t.titleSmall),
+                    const SizedBox(height: 8),
+                    Wrap(spacing: 8, children: [
+                      for (final d in [1, 7, 30]) ChoiceChip(label: Text('$d gün'), selected: _days == d, onSelected: (_) => setState(() => _days = d)),
+                    ]),
+                  ]),
                 ])
               : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                   Text('Davet kodun', style: context.t.headlineSmall),

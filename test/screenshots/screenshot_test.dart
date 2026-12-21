@@ -8,6 +8,7 @@ import 'package:emuyuva/app/providers.dart';
 import 'package:emuyuva/app/router.dart';
 import 'package:emuyuva/app/theme.dart';
 import 'package:emuyuva/data/local_store.dart';
+import 'package:emuyuva/features/auth/welcome_screen.dart';
 import 'package:emuyuva/features/splash/splash_screen.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -75,16 +76,39 @@ void main() {
     tester.view.devicePixelRatio = 2;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(MaterialApp(debugShowCheckedModeBanner: false, home: SplashScreen(warmUp: () async {}, onFinished: () {})));
-    for (final f in [0.2, 0.5, 1.0]) {
-      await tester.pump(Duration(milliseconds: (2400 * (f == 0.2 ? 0.2 : f == 0.5 ? 0.3 : 0.5)).round()));
-      await tester.runAsync(() async {
-        for (final e in find.byType(Image).evaluate()) {
-          await precacheImage((e.widget as Image).image, e);
-        }
-      });
-      await tester.pump();
-      await expectLater(find.byType(SplashScreen), matchesGoldenFile('out/splash_${(f * 100).round()}.png'));
+    await tester.runAsync(() async {
+      for (final e in find.byType(Image).evaluate()) {
+        await precacheImage((e.widget as Image).image, e);
+      }
+    });
+    await tester.pump();
+    for (final (name, ms) in [('30', 450), ('60', 450), ('100', 600)]) {
+      await tester.pump(Duration(milliseconds: ms));
+      await expectLater(find.byType(SplashScreen), matchesGoldenFile('out/splash_$name.png'));
     }
     await tester.pump(const Duration(seconds: 7));
+  });
+
+  testWidgets('giriş', (tester) async {
+    tester.view.physicalSize = const Size(390 * 2, 844 * 2);
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(ProviderScope(child: MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(Brightness.light), home: const WelcomeScreen())));
+    await tester.runAsync(() async {
+      for (final e in find.byType(Image).evaluate()) {
+        await precacheImage((e.widget as Image).image, e);
+      }
+    });
+    await tester.pumpAndSettle();
+    await expectLater(find.byType(WelcomeScreen), matchesGoldenFile('out/welcome.png'));
+  });
+
+  testWidgets('hızlı ekle', (t) async {
+    await shot(t, 'home_light', Brightness.light, '/home');
+    await t.tap(find.bySemanticsLabel('Yeni iş ekle'));
+    await t.pumpAndSettle();
+    await t.tap(find.widgetWithText(ChoiceChip, 'Bulaşık'));
+    await t.pumpAndSettle();
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('out/quick_add.png'));
   });
 }

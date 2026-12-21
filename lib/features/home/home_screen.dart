@@ -8,6 +8,8 @@ import '../../core/glass_nav.dart';
 import '../../core/turkish.dart';
 import '../../core/widgets.dart';
 import '../../data/models.dart';
+import '../family/invite_sheet.dart';
+import '../tasks/quick_add_sheet.dart';
 import '../tasks/task_widgets.dart';
 
 /// Üst başlık: tarih etiketi, sayfa adı ve sağ üstte ayarlar.
@@ -86,29 +88,10 @@ class _HomeBody extends ConsumerWidget {
           _ => [const SliverToBoxAdapter(child: SizedBox(height: 160, child: LoadingView()))],
         },
 
+        if (tasks.hasValue) SliverToBoxAdapter(child: _NextStep(household: h, noTasks: tasks.requireValue.isEmpty)),
+
         // Sabitlenmiş rehberler
         ...switch (guides) {
-          AsyncData(:final value) when value.isEmpty => [
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(kSide, 22, kSide, 0),
-                  child: BandCard(
-                    band: Band.burgundy,
-                    onTap: () => context.push('/guide/new?template=pick'),
-                    semanticLabel: 'İlk rehberini ekle',
-                    child: const Row(children: [
-                      Icon(Icons.auto_stories_rounded, size: 30),
-                      SizedBox(width: 14),
-                      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text('İlk rehberini ekle', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
-                        SizedBox(height: 4),
-                        Text('Kombi, yedek anahtar, evcil hayvan… Bildiğin bir düzenle başla.'),
-                      ])),
-                    ]),
-                  ),
-                ),
-              ),
-            ],
           AsyncData(:final value) when value.any((g) => g.pinned) => [
               const SliverToBoxAdapter(child: SectionLabel('Sabitlenmiş rehberler')),
               SliverToBoxAdapter(
@@ -160,18 +143,60 @@ class _HomeBody extends ConsumerWidget {
           SliverList.builder(itemCount: items.length, itemBuilder: (context, i) => TaskTile(task: items[i], householdId: h.id)),
         ]);
 
+    // Ana ekran tek başına yetsin: önümüzdeki hafta kimin ne işi var.
+    final weekEnd = dateOnly(today).add(const Duration(days: 7));
+    final next = open.where((t) => t.assigneeId != null && !today_.contains(t) && !t.dueOn.isAfter(weekEnd)).toList()
+      ..sort((a, b) => a.dueOn.compareTo(b.dueOn));
+
     return [
-      if (today_.isEmpty)
+      if (today_.isNotEmpty)
+        section('Bugün', today_)
+      else if (all.isNotEmpty)
         SliverToBoxAdapter(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(kSide, 18, kSide, 0),
-            child: Text(open.isEmpty ? 'Henüz iş yok. Eklemek için + düğmesine dokun.' : 'Bugün sana ait iş yok.', style: context.t.bodyMedium?.copyWith(color: context.c.muted)),
+            child: Text('Bugün sana ait iş yok.', style: context.t.bodyMedium?.copyWith(color: context.c.muted)),
           ),
-        )
-      else
-        section('Bugün', today_),
+        ),
       if (unassigned.isNotEmpty) section('Kimse üstlenmedi', unassigned),
+      if (next.isNotEmpty) section('Sıradakiler', next.take(5).toList()),
     ];
+  }
+}
+
+/// Yeni yuvada aynı anda tek öneri: önce ilk iş, sonra aileyi davet.
+class _NextStep extends ConsumerWidget {
+  const _NextStep({required this.household, required this.noTasks});
+  final Household household;
+  final bool noTasks;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final members = ref.watch(membersProvider(household.id)).value;
+    final alone = household.canManage && members != null && members.length == 1;
+    if (!noTasks && !alone) return const SizedBox.shrink();
+    final (icon, title, body) = noTasks
+        ? (Icons.add_task_rounded, 'İlk işini ekle', 'Dokun, işi seç, ekle.')
+        : (Icons.person_add_alt_1_rounded, 'Aileni davet et', 'İşleri birlikte paylaşın.');
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(kSide, 22, kSide, 0),
+      child: BandCard(
+        band: Band.burgundy,
+        onTap: () => noTasks ? showAddSheet(context) : showInviteSheet(context, ref, household.id, myRole: household.myRole),
+        semanticLabel: title,
+        child: Row(children: [
+          Icon(icon, size: 30),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
+              const SizedBox(height: 4),
+              Text(body),
+            ]),
+          ),
+        ]),
+      ),
+    );
   }
 }
 

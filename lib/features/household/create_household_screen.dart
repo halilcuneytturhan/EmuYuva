@@ -7,7 +7,6 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../app/providers.dart';
 import '../../app/theme.dart';
 import '../../core/widgets.dart';
-import '../family/invite_sheet.dart';
 
 /// Gerçek hesapta henüz yuva yoksa gösterilir.
 class SetupChoiceScreen extends ConsumerWidget {
@@ -74,10 +73,9 @@ class CreateHouseholdScreen extends ConsumerStatefulWidget {
 }
 
 class _CreateHouseholdScreenState extends ConsumerState<CreateHouseholdScreen> {
-  final _name = TextEditingController();
+  final _name = TextEditingController(text: 'Bizim Ev');
   final _form = GlobalKey<FormState>();
   String _tz = 'Europe/Istanbul';
-  String? _createdId;
 
   static const _zones = ['Europe/Istanbul', 'Europe/Berlin', 'Europe/London', 'Europe/Amsterdam', 'Europe/Paris', 'Asia/Dubai', 'America/New_York', 'Asia/Baku'];
 
@@ -100,62 +98,52 @@ class _CreateHouseholdScreenState extends ConsumerState<CreateHouseholdScreen> {
     try {
       final id = await ref.read(repoProvider).createHousehold(_name.text.trim(), _tz);
       await ref.read(activeHouseholdIdProvider.notifier).select(id);
-      setState(() => _createdId = id);
+      ref.invalidate(householdsProvider);
+      // Yeni yuva listeye girmeden ana ekrana geçilirse kurulum ekranına dönülür.
+      // Yuva artık oluştu: liste yenilenemese de burada kalınmaz (ikinci kez oluşturulmasın).
+      try {
+        await ref.read(householdsProvider.future);
+      } catch (_) {}
+      if (mounted) context.go('/home');
     } catch (e) {
       if (mounted) showError(context, e);
     }
   }
 
-  void _finish() {
-    ref.invalidate(householdsProvider);
-    context.go('/home');
-  }
-
   @override
   Widget build(BuildContext context) {
     final zones = {..._zones, _tz}.toList();
-    return PopScope(
-      canPop: _createdId == null,
-      child: Scaffold(
-        appBar: AppBar(title: Text(_createdId == null ? 'Yuva oluştur' : 'Aileni davet et')),
-        body: SafeArea(
-          child: _createdId == null
-              ? Form(
-                  key: _form,
-                  child: ListView(padding: const EdgeInsets.all(kSide), children: [
-                    TextFormField(
-                      controller: _name,
-                      autofocus: true,
-                      maxLength: 60,
-                      textCapitalization: TextCapitalization.sentences,
-                      decoration: const InputDecoration(labelText: 'Yuva adı', hintText: 'Örn. Bizim Ev'),
-                      validator: (v) => (v ?? '').trim().isEmpty ? 'Yuvana bir ad ver' : null,
-                    ),
-                    const SizedBox(height: 8),
-                    DropdownButtonFormField<String>(
-                      initialValue: _tz,
-                      isExpanded: true,
-                      decoration: const InputDecoration(labelText: 'Saat dilimi', helperText: 'Hatırlatmalar ve tarihler bu saat dilimine göre hesaplanır.'),
-                      items: [for (final z in zones) DropdownMenuItem(value: z, child: Text(z))],
-                      onChanged: (v) => setState(() => _tz = v ?? _tz),
-                    ),
-                    const SizedBox(height: 28),
-                    BusyButton(label: 'Yuvayı oluştur', onPressed: _create),
-                  ]),
-                )
-              : ListView(padding: const EdgeInsets.all(kSide), children: [
-                  Text('Yuvan hazır', style: context.t.headlineSmall),
-                  const SizedBox(height: 8),
-                  Text('Birlikte yaşadığın kişileri şimdi davet edebilir ya da bu adımı atlayabilirsin.', style: context.t.bodyMedium?.copyWith(color: context.c.muted)),
-                  const SizedBox(height: 24),
-                  FilledButton.icon(
-                    icon: const Icon(Icons.person_add_alt_1_rounded),
-                    label: const Text('Davet oluştur'),
-                    onPressed: () => showInviteSheet(context, ref, _createdId!),
-                  ),
-                  const SizedBox(height: 10),
-                  OutlinedButton(onPressed: _finish, child: const Text('Şimdilik atla')),
-                ]),
+    return Scaffold(
+      appBar: AppBar(),
+      body: SafeArea(
+        child: Form(
+          key: _form,
+          child: ListView(padding: const EdgeInsets.fromLTRB(kSide, 0, kSide, kSide), children: [
+            Text('Yuvanın adı ne olsun?', style: context.t.headlineMedium),
+            const SizedBox(height: 8),
+            Text('Böyle kalabilir, sonra da değiştirebilirsin.', style: context.t.bodyMedium?.copyWith(color: context.c.muted)),
+            const SizedBox(height: 24),
+            TextFormField(
+              controller: _name,
+              maxLength: 60,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: const InputDecoration(labelText: 'Yuva adı'),
+              validator: (v) => (v ?? '').trim().isEmpty ? 'Yuvana bir ad ver' : null,
+            ),
+            const SizedBox(height: 12),
+            BusyButton(label: 'Yuvamı aç', onPressed: _create),
+            const SizedBox(height: 12),
+            MoreOptions(title: 'Saat dilimi', children: [
+              DropdownButtonFormField<String>(
+                key: ValueKey(_tz),
+                initialValue: _tz,
+                isExpanded: true,
+                decoration: const InputDecoration(helperText: 'Hatırlatmalar bu saat dilimine göre gelir.'),
+                items: [for (final z in zones) DropdownMenuItem(value: z, child: Text(z))],
+                onChanged: (v) => setState(() => _tz = v ?? _tz),
+              ),
+            ]),
+          ]),
         ),
       ),
     );

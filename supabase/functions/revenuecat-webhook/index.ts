@@ -85,6 +85,9 @@ Deno.serve(async (req) => {
 
   const eventAt = new Date(Number(ev.event_timestamp_ms) || Date.now()).toISOString();
 
+  // Paneldeki "Send test event": uydurma kullanıcıyla gelir, hak yazılmaz.
+  if (ev.type === "TEST") { await markDone(); return json({ ok: true, test: true }); }
+
   if (ev.type === "TRANSFER") {
     const ids = (v: unknown) => (Array.isArray(v) ? v : []).filter((x): x is string => typeof x === "string" && UUID.test(x));
     const to = ids(ev.transferred_to);
@@ -134,6 +137,8 @@ Deno.serve(async (req) => {
     user_id: userId, plan, status: status === "cancelled" ? "active" : status, product_id: productId,
     expires_at: expiresAt, last_event_at: eventAt, updated_at: new Date().toISOString(),
   });
+  // Hesap silinmiş: yazılacak kullanıcı yok, yeniden denemek de sonucu değiştirmez.
+  if (upErr?.code === "23503") { await markDone(); return json({ ok: true, ignored: "unknown_user" }); }
   if (upErr) {
     logEvent("rc_upsert_failed", { code: upErr.code });
     return json({ error: "db" }, 500); // RevenueCat yeniden dener

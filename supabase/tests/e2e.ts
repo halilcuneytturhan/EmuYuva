@@ -170,6 +170,11 @@ if (Deno.env.get("WEBHOOK_AUTH")) {
   const old = await (await hook({ event: { ...ev.event, id: `old-${stamp}`, type: "EXPIRATION", event_timestamp_ms: Date.now() - 864e5 } })).json();
   const { data: ent } = await admin.from("entitlements").select("status, plan").eq("user_id", A.id).single();
   ok(old.stale === true && ent?.plan === "family", "eski tarihli olay yeni durumu ezmedi");
+  const ghost = await hook({ event: { ...ev.event, id: `ghost-${stamp}`, app_user_id: crypto.randomUUID() } });
+  await ghost.body?.cancel();
+  const test = await hook({ event: { ...ev.event, id: `test-${stamp}`, type: "TEST", app_user_id: crypto.randomUUID() } });
+  await test.body?.cancel();
+  ok(ghost.ok && test.ok, "test olayı ve silinmiş hesap hata döndürmedi");
   await A.c.rpc("attach_subscription", { p_household: h });
   ok((await A.c.rpc("household_plan", { h })).data === "family", "abonelik tek yuvaya bağlandı");
   const { data: h2 } = await A.c.rpc("create_household", { p_name: "İkinci Ev", p_timezone: "Europe/Istanbul" });

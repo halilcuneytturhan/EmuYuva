@@ -83,7 +83,7 @@ class SettingsScreen extends ConsumerWidget {
           const SectionLabel('Yuva'),
           tile(Icons.cottage_outlined, h.name, sub: h.timezone, onTap: h.myRole == MemberRole.owner && !demo ? () => _renameHousehold(context, ref, h) : null),
           tile(Icons.people_outline_rounded, 'Üye yönetimi', onTap: () => context.go('/family')),
-          if (AppConfig.hasPurchases || h.plan == 'family') tile(Icons.workspace_premium_outlined, 'Abonelik', sub: h.plan == 'family' ? 'EmuYuva Aile' : 'Ücretsiz', onTap: () => context.push('/settings/subscription')),
+          tile(Icons.workspace_premium_outlined, 'Abonelik', sub: h.plan == 'family' ? 'EmuYuva Aile' : 'Ücretsiz', onTap: () => context.push('/settings/subscription')),
           tile(Icons.delete_outline_rounded, 'Çöp kutusu', sub: 'Silinen rehberler 30 gün saklanır', onTap: () => context.push('/settings/trash')),
           if (h.myRole == MemberRole.owner && !demo)
             tile(Icons.delete_forever_outlined, 'Yuvayı sil', color: context.c.danger, onTap: () => _deleteHousehold(context, ref, h)),
@@ -307,123 +307,332 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
     ref.invalidate(householdsProvider);
   }
 
+  Package? _selected;
+
+  Package? get _choice => _selected ?? _packages?.firstWhere((p) => p.packageType == PackageType.annual, orElse: () => _packages!.first);
+
+  Future<void> _buy(String uid, String householdId) async {
+    final p = _choice;
+    if (p == null) return;
+    try {
+      final ok = await purchaseService.buy(uid, p);
+      if (ok) {
+        await _afterPurchase(householdId);
+        if (mounted) showSnack(context, 'EmuYuva Aile bu yuvada etkin');
+      }
+    } catch (e) {
+      if (mounted) showError(context, e);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final h = ref.watch(activeHouseholdProvider).value;
     final uid = ref.watch(repoProvider).currentUserId;
+    final demo = ref.watch(repoProvider).isDemo;
     if (h == null) return const Scaffold(body: LoadingView());
     final plan = ref.watch(planProvider(h.id));
-    return Scaffold(
-      appBar: AppBar(title: const Text('Abonelik')),
-      body: ListView(padding: const EdgeInsets.fromLTRB(kSide, 0, kSide, 40), children: [
-        AsyncBody(
-          value: plan,
-          builder: (p) => Panel(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(p.isFamily ? 'EmuYuva Aile' : 'Ücretsiz plan', style: context.t.titleLarge),
-              const SizedBox(height: 8),
-              Text('Üye: ${p.memberCount}/${p.maxMembers}\nAktif rehber: ${p.activeGuides}/${p.maxGuides}\nBu ay yapay zekâ: ${p.usedAi}/${p.aiOps} işlem\nBu ay transkripsiyon: ${(p.usedSeconds / 60).ceil()}/${(p.transcriptionSeconds / 60).round()} dk'),
-              if (!p.isFamily && (p.activeGuides >= p.maxGuides || p.memberCount >= p.maxMembers)) ...[
-                const SizedBox(height: 8),
-                Text('Mevcut içeriğine erişimin ve dışa aktarma devam eder; yeni içerik veya üye eklemek için sınır aşılamaz.', style: context.t.bodySmall),
-              ],
-            ]),
+    final isFamily = plan.value?.isFamily ?? h.plan == 'family';
+    const soft = Color(0xCCF6E7C9);
+
+    Widget storeArea() {
+      if (demo) return const _Note('Örnek yuvada satın alma yapılamaz. Kendi yuvanı oluşturunca EmuYuva Aile\'ye geçebilirsin.');
+      if (_error == 'purchases_not_configured') return const _Note('Satın alma bu derlemede henüz etkin değil. Mağaza sürümünde buradan abone olabilirsin.');
+      if (_error != null) {
+        return StateView.error(const AppError('unknown'), onRetry: () {
+          setState(() => _error = null);
+          _load();
+        });
+      }
+      if (_packages == null) return const SizedBox(height: 120, child: LoadingView());
+      if (_packages!.isEmpty) return const _Note('Mağazada şu an gösterilecek paket bulunamadı.');
+      final monthly = _packages!.where((p) => p.packageType == PackageType.monthly).firstOrNull;
+      return Column(children: [
+        for (final p in _packages!)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: _PackageCard(
+              package: p,
+              monthly: monthly,
+              selected: identical(p, _choice),
+              onTap: () => setState(() => _selected = p),
+            ),
+          ),
+        const SizedBox(height: 6),
+        SizedBox(
+          width: double.infinity,
+          child: Theme(
+            data: Theme.of(context).copyWith(
+              filledButtonTheme: FilledButtonThemeData(
+                style: FilledButton.styleFrom(backgroundColor: Brand.gold, foregroundColor: Brand.burgundyDeep, minimumSize: const Size.fromHeight(54)),
+              ),
+            ),
+            child: BusyButton(label: 'EmuYuva Aile\'ye geç', onPressed: () => _buy(uid!, h.id)),
           ),
         ),
-        const SizedBox(height: 18),
-        BandCard(
-          band: Band.burgundy,
-          child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('EMUYUVA AİLE', style: TextStyle(fontFamily: mono, fontWeight: FontWeight.w700, letterSpacing: 1.3, fontSize: 12, color: Brand.gold)),
-            SizedBox(height: 8),
-            Text('• Yuvadaki herkes için reklamsız\n• Ayda 60 dakika sesle anlatma (ücretsizde 15)\n• Ayda 100 yapay zekâ rehber düzenleme (ücretsizde 30)\n• 500 aktif rehber (ücretsizde 100)\n• Her rehberin son 100 sürümü (ücretsizde 5)', style: TextStyle(height: 1.6)),
-            SizedBox(height: 6),
-            Text('Abonelik, satın aldığın kişi olarak bağladığın tek yuvaya fayda sağlar.', style: TextStyle(fontSize: 13)),
-          ]),
+        const SizedBox(height: 8),
+        const Text('İstediğin zaman iptal edebilirsin.', style: TextStyle(color: soft, fontSize: 13)),
+      ]);
+    }
+
+    return Scaffold(
+      backgroundColor: Brand.burgundyDeep,
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        foregroundColor: Brand.cream,
+        elevation: 0,
+        title: const Text('Abonelik', style: TextStyle(color: Brand.cream)),
+      ),
+      body: DecoratedBox(
+        decoration: const BoxDecoration(
+          gradient: RadialGradient(center: Alignment(0, -0.85), radius: 1.1, colors: [Color(0xFF7A1636), Brand.burgundy, Brand.burgundyDeep], stops: [0, 0.45, 1]),
         ),
-        const SizedBox(height: 18),
-        if (ref.watch(repoProvider).isDemo)
-          const Text('Örnek yuvada satın alma yapılamaz.')
-        else if (_error == 'purchases_not_configured')
-          Panel(child: Text('Satın alma henüz yapılandırılmadı (RevenueCat anahtarı eksik). Bu derlemede abonelik satın alınamaz.', style: context.t.bodyMedium))
-        else if (_error != null)
-          StateView.error(const AppError('unknown'), onRetry: () {
-            setState(() => _error = null);
-            _load();
-          })
-        else if (_packages == null)
-          const SizedBox(height: 80, child: LoadingView())
-        else if (_packages!.isEmpty)
-          Text('Mağazada şu an gösterilecek paket bulunamadı.', style: context.t.bodyMedium)
-        else
-          for (final p in _packages!)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: BusyButton(
-                // Fiyat mağazadan gelir; uygulamada sabit fiyat yoktur.
-                label: '${p.packageType == PackageType.annual ? 'Yıllık' : 'Aylık'} · ${p.storeProduct.priceString}',
-                onPressed: () async {
+        child: DefaultTextStyle.merge(
+          style: const TextStyle(color: Brand.cream),
+          child: ListView(padding: const EdgeInsets.fromLTRB(kSide, 8, kSide, 40), children: [
+            Center(
+              child: Container(
+                width: 92,
+                height: 92,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFFFE08A), Brand.gold, Brand.goldDeep]),
+                  boxShadow: [BoxShadow(color: Brand.gold.withValues(alpha: 0.35), blurRadius: 28, spreadRadius: 2)],
+                ),
+                child: const Icon(Icons.home_rounded, size: 50, color: Brand.burgundyDeep),
+              ),
+            ),
+            const SizedBox(height: 18),
+            const Text('EMUYUVA AİLE',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontFamily: mono, fontWeight: FontWeight.w700, letterSpacing: 2, fontSize: 13, color: Brand.gold)),
+            const SizedBox(height: 6),
+            Text(isFamily ? 'Yuvan tam güçte' : 'Bütün aile için\ndaha geniş bir yuva',
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontFamily: 'InterTight', fontWeight: FontWeight.w900, fontSize: 28, height: 1.15, color: Brand.cream)),
+            const SizedBox(height: 8),
+            Text(isFamily ? 'EmuYuva Aile bu yuvada etkin. Teşekkürler!' : 'Tek abonelik, yuvadaki herkese yeter.',
+                textAlign: TextAlign.center, style: const TextStyle(color: soft, fontSize: 15)),
+            const SizedBox(height: 24),
+            _GlassCard(
+              child: Column(children: const [
+                _Benefit(Icons.block_rounded, 'Reklamsız', 'Yuvadaki herkes için'),
+                _Benefit(Icons.mic_rounded, 'Ayda 60 dk sesle anlatma', 'Ücretsizde 15 dk'),
+                _Benefit(Icons.auto_awesome_rounded, 'Ayda 100 yapay zekâ düzenleme', 'Ücretsizde 30'),
+                _Benefit(Icons.menu_book_rounded, '500 aktif rehber', 'Ücretsizde 100'),
+                _Benefit(Icons.history_rounded, 'Her rehberin son 100 sürümü', 'Ücretsizde 5', last: true),
+              ]),
+            ),
+            const SizedBox(height: 14),
+            AsyncBody(
+              value: plan,
+              builder: (p) => _GlassCard(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(p.isFamily ? 'Bu ayki kullanım · Aile' : 'Bu ayki kullanım · Ücretsiz plan',
+                      style: const TextStyle(fontWeight: FontWeight.w700, color: Brand.cream)),
+                  const SizedBox(height: 12),
+                  _Usage('Üye', p.memberCount, p.maxMembers),
+                  _Usage('Aktif rehber', p.activeGuides, p.maxGuides),
+                  _Usage('Yapay zekâ', p.usedAi, p.aiOps),
+                  _Usage('Sesle anlatma (dk)', (p.usedSeconds / 60).ceil(), (p.transcriptionSeconds / 60).round()),
+                  if (!p.isFamily && (p.activeGuides >= p.maxGuides || p.memberCount >= p.maxMembers))
+                    const Text('Mevcut içeriğine erişimin ve dışa aktarma devam eder; yeni içerik veya üye eklemek için sınır aşılamaz.',
+                        style: TextStyle(color: soft, fontSize: 12.5)),
+                ]),
+              ),
+            ),
+            const SizedBox(height: 22),
+            if (!isFamily) storeArea(),
+            if (!demo && _error == null) ...[
+              const SizedBox(height: 18),
+              Wrap(alignment: WrapAlignment.center, children: [
+                _Link('Satın alımları geri yükle', () async {
                   try {
-                    final ok = await purchaseService.buy(uid!, p);
-                    if (ok) {
-                      await _afterPurchase(h.id);
-                      if (context.mounted) showSnack(context, 'EmuYuva Aile bu yuvada etkin');
-                    }
+                    final ok = await purchaseService.restore(uid!);
+                    if (ok) await _afterPurchase(h.id);
+                    if (context.mounted) showSnack(context, ok ? 'Aboneliğin geri yüklendi' : 'Geri yüklenecek aktif abonelik bulunamadı');
                   } catch (e) {
                     if (context.mounted) showError(context, e);
                   }
-                },
-              ),
-            ),
-        if (!ref.watch(repoProvider).isDemo && _error == null) ...[
-          BusyButton(
-            outlined: true,
-            label: 'Satın alımları geri yükle',
-            onPressed: () async {
-              try {
-                final ok = await purchaseService.restore(uid!);
-                if (ok) await _afterPurchase(h.id);
-                if (context.mounted) showSnack(context, ok ? 'Aboneliğin geri yüklendi' : 'Geri yüklenecek aktif abonelik bulunamadı');
-              } catch (e) {
-                if (context.mounted) showError(context, e);
-              }
-            },
-          ),
-          const SizedBox(height: 10),
-          BusyButton(
-            outlined: true,
-            label: 'Durumu yenile',
-            onPressed: () async {
-              try {
-                await purchaseService.refresh(uid!);
-                refreshHousehold(ref, h.id);
-              } catch (e) {
-                if (context.mounted) showError(context, e);
-              }
-            },
-          ),
-          TextButton(
-            onPressed: () async {
-              try {
-                final url = await purchaseService.managementUrl(uid!);
-                final fallback = Platform.isIOS ? 'https://apps.apple.com/account/subscriptions' : 'https://play.google.com/store/account/subscriptions';
-                await launchUrl(Uri.parse(url ?? fallback), mode: LaunchMode.externalApplication);
-              } catch (e) {
-                if (context.mounted) showError(context, e);
-              }
-            },
-            child: const Text('Aboneliği mağazada yönet'),
-          ),
-          Text('Abonelik, mağaza hesabın üzerinden yönetilir ve iptal edilene kadar otomatik yenilenir. Yenileme, dönem bitmeden en az 24 saat önce iptal edilmezse aynı ücretle gerçekleşir. İptal ettiğinde dönem sonuna kadar haklar sürer; verilerin silinmez.', style: context.t.bodySmall),
-          Wrap(children: [
-            TextButton(onPressed: () => context.push('/legal/terms'), child: const Text('Kullanım koşulları')),
-            TextButton(onPressed: () => context.push('/legal/privacy'), child: const Text('Gizlilik')),
-            TextButton(onPressed: () => launchUrl(Uri.parse(AppConfig.appleEula)), child: const Text('Apple standart EULA')),
+                }),
+                _Link('Durumu yenile', () async {
+                  try {
+                    await purchaseService.refresh(uid!);
+                    refreshHousehold(ref, h.id);
+                  } catch (e) {
+                    if (context.mounted) showError(context, e);
+                  }
+                }),
+                _Link('Aboneliği mağazada yönet', () async {
+                  try {
+                    final url = await purchaseService.managementUrl(uid!);
+                    final fallback = Platform.isIOS ? 'https://apps.apple.com/account/subscriptions' : 'https://play.google.com/store/account/subscriptions';
+                    await launchUrl(Uri.parse(url ?? fallback), mode: LaunchMode.externalApplication);
+                  } catch (e) {
+                    if (context.mounted) showError(context, e);
+                  }
+                }),
+              ]),
+            ],
+            const SizedBox(height: 10),
+            const Text(
+                'Abonelik, satın aldığın kişi olarak bağladığın tek yuvaya fayda sağlar. Mağaza hesabın üzerinden yönetilir ve iptal edilene kadar otomatik yenilenir. Yenileme, dönem bitmeden en az 24 saat önce iptal edilmezse aynı ücretle gerçekleşir. İptal ettiğinde dönem sonuna kadar haklar sürer; verilerin silinmez.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: soft, fontSize: 11.5, height: 1.45)),
+            Wrap(alignment: WrapAlignment.center, children: [
+              _Link('Kullanım koşulları', () => context.push('/legal/terms')),
+              _Link('Gizlilik', () => context.push('/legal/privacy')),
+              _Link('Apple standart EULA', () => launchUrl(Uri.parse(AppConfig.appleEula))),
+            ]),
           ]),
-        ],
+        ),
+      ),
+    );
+  }
+}
+
+class _GlassCard extends StatelessWidget {
+  const _GlassCard({required this.child});
+  final Widget child;
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: 0.06),
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(color: Colors.white.withValues(alpha: 0.10)),
+        ),
+        child: child,
+      );
+}
+
+class _Benefit extends StatelessWidget {
+  const _Benefit(this.icon, this.title, this.sub, {this.last = false});
+  final IconData icon;
+  final String title, sub;
+  final bool last;
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: EdgeInsets.only(bottom: last ? 0 : 14),
+        child: Row(children: [
+          Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(color: Brand.gold.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(12)),
+            child: Icon(icon, color: Brand.gold, size: 21),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: Brand.cream)),
+              Text(sub, style: const TextStyle(fontSize: 12.5, color: Color(0x99F6E7C9))),
+            ]),
+          ),
+          const Icon(Icons.check_rounded, color: Brand.gold, size: 20),
+        ]),
+      );
+}
+
+class _Usage extends StatelessWidget {
+  const _Usage(this.label, this.used, this.max);
+  final String label;
+  final int used, max;
+  @override
+  Widget build(BuildContext context) {
+    final v = max == 0 ? 0.0 : (used / max).clamp(0.0, 1.0);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Expanded(child: Text(label, style: const TextStyle(fontSize: 13.5, color: Color(0xCCF6E7C9)))),
+          Text('$used / $max', style: const TextStyle(fontFamily: mono, fontSize: 12.5, color: Brand.cream)),
+        ]),
+        const SizedBox(height: 6),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(4),
+          child: LinearProgressIndicator(
+            value: v,
+            minHeight: 6,
+            backgroundColor: Colors.white.withValues(alpha: 0.10),
+            color: v >= 1 ? const Color(0xFFE79AB0) : Brand.gold,
+          ),
+        ),
       ]),
     );
   }
+}
+
+class _PackageCard extends StatelessWidget {
+  const _PackageCard({required this.package, required this.monthly, required this.selected, required this.onTap});
+  final Package package;
+  final Package? monthly;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final annual = package.packageType == PackageType.annual;
+    final product = package.storeProduct;
+    String? save;
+    if (annual && monthly != null && monthly!.storeProduct.price > 0) {
+      final pct = (100 - product.price / (monthly!.storeProduct.price * 12) * 100).round();
+      if (pct > 0) save = '%$pct tasarruf';
+    }
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(20),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+          decoration: BoxDecoration(
+            color: selected ? Brand.gold.withValues(alpha: 0.12) : Colors.white.withValues(alpha: 0.05),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: selected ? Brand.gold : Colors.white24, width: selected ? 2 : 1.2),
+          ),
+          child: Row(children: [
+            Icon(selected ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded, color: selected ? Brand.gold : Colors.white54),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Wrap(spacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                  Text(annual ? 'Yıllık' : 'Aylık', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: Brand.cream)),
+                  if (annual)
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                      decoration: BoxDecoration(color: Brand.gold, borderRadius: BorderRadius.circular(20)),
+                      child: Text(save ?? 'En avantajlı', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Brand.burgundyDeep)),
+                    ),
+                ]),
+                if (annual && product.pricePerMonthString != null)
+                  Text('Aylık ${product.pricePerMonthString}', style: const TextStyle(fontSize: 12.5, color: Color(0x99F6E7C9))),
+              ]),
+            ),
+            // Fiyat mağazadan gelir; uygulamada sabit fiyat yoktur.
+            Text('${product.priceString}${annual ? '/yıl' : '/ay'}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15, color: Brand.cream)),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+class _Note extends StatelessWidget {
+  const _Note(this.text);
+  final String text;
+  @override
+  Widget build(BuildContext context) => _GlassCard(child: Text(text, textAlign: TextAlign.center, style: const TextStyle(color: Color(0xCCF6E7C9))));
+}
+
+class _Link extends StatelessWidget {
+  const _Link(this.label, this.onTap);
+  final String label;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) =>
+      TextButton(onPressed: onTap, style: TextButton.styleFrom(foregroundColor: const Color(0xCCF6E7C9), textStyle: const TextStyle(fontSize: 13)), child: Text(label));
 }
 
 class DeleteAccountScreen extends ConsumerStatefulWidget {

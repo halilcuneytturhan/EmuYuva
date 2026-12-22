@@ -49,6 +49,7 @@ Future<bool> signOut(BuildContext context, WidgetRef ref) async {
   await ref.read(activeHouseholdIdProvider.notifier).select(null);
   await purchaseService.logOut().catchError((_) {});
   await Supabase.instance.client.auth.signOut();
+  await secureStorage.delete(key: aiConsentKey);
   return true;
 }
 
@@ -976,7 +977,7 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
                 style: TextStyle(height: 1.6),
               ),
               const SizedBox(height: 12),
-              Panel(child: Text('Önemli: Hesap silme, App Store veya Google Play aboneliğini otomatik olarak iptal ETMEZ. Aktif bir aboneliğin varsa önce mağaza üzerinden iptal et.', style: context.t.bodyMedium)),
+              Panel(child: Text('Önemli: Hesap silme, ${Platform.isIOS ? 'App Store' : 'Google Play'} aboneliğini otomatik olarak iptal ETMEZ. Aktif bir aboneliğin varsa önce mağaza üzerinden iptal et.', style: context.t.bodyMedium)),
               if (owned.isNotEmpty) ...[
                 const SectionLabelPadless('Sahibi olduğun yuvalar'),
                 Text('Her biri için ya sahipliği başka bir üyeye devret (Ailem ekranından) ya da yuvayı silmeyi seç.', style: context.t.bodySmall),
@@ -1004,6 +1005,7 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
                         try {
                           await ref.read(repoProvider).deleteAccount(deleteHouseholds: _deleteChoice.toList());
                           await NotificationService.instance.clearAll();
+                          await secureStorage.delete(key: aiConsentKey);
                           if (context.mounted) context.go('/welcome');
                         } catch (e) {
                           if (context.mounted) showError(context, e);
@@ -1107,8 +1109,6 @@ class LegalScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: Text(privacy ? 'Gizlilik metni' : 'Kullanım koşulları')),
       body: ListView(padding: const EdgeInsets.fromLTRB(kSide, 0, kSide, 40), children: [
-        Panel(child: Text('Taslak metindir. Yayın öncesi veri sorumlusu bilgileri ve iletişim adresi eklenmeli, hukuki inceleme yapılmalıdır.', style: context.t.bodySmall)),
-        const SizedBox(height: 16),
         Text(privacy ? privacyDraft : termsDraft, style: context.t.bodyMedium),
         if (url.isNotEmpty) TextButton(onPressed: () => launchUrl(Uri.parse(url)), child: const Text('Güncel metni web\'de aç')),
       ]),

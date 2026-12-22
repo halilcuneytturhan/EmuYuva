@@ -7,7 +7,7 @@ Kodun yapısı için `README.md`, mağaza metinleri için `docs/store/`.
 - EmuYuva: ailelerin ev işlerini ve ev rehberlerini paylaştığı Flutter uygulaması. Paket kimliği `com.emuyuva.app`.
 - **Hedef: 1.0'ı App Store'da yayınlamak.** Reklam ve abonelik 1.0'ın içinde, açık olacak (kullanıcı kararı, 22 Aralık). 1.1'e ertelemeyi önerme.
 - **Şu an:** TestFlight'ta **1.0.0 (104)** var ve `main`'deki son uygulama kodunun aynısı (`5ebf0cc`; yeni simge ve EmuFit tarzı abonelik ekranı içinde). İncelemeye henüz **gönderilmedi**.
-- **Kaldığımız yer:** App Store Connect 1.0 sayfası 22 Aralık akşamı dolduruldu (bölüm 4-E). Gönderimi bekleten iki şey: 104'te satın alma denemesi ve ekran kaydı (App Privacy tamam).
+- **Kaldığımız yer:** Kullanıcı 104'te satın almanın çalıştığını bildirdi (23 Aralık). 104 gönderilmez: yasal metinlerin başında "Taslak metindir" kutusu vardı. Kutu kaldırıldı, yapay zekâ izni çıkışta ve hesap silinince sıfırlanıyor, iPhone'da hesap silme ekranında Google Play yazmıyor. Sıradaki: yeni build (105), App Store Connect'te 105'i seçmek, 105'te ekran kaydı.
 
 ## 2. Çalışma kuralları
 - Kullanıcıyla **Türkçe** konuş. Panel işlerini ekran ekran, tek tek anlat; ne yazacağını ve hangi düğmeye basacağını söyle.
@@ -69,7 +69,7 @@ Kodun yapısı için `README.md`, mağaza metinleri için `docs/store/`.
 - [x] 103'te abonelik ekranı fiyatlarla geldi; RevenueCat ürünleri okuyor.
 - [ ] Yeni simge ve yeni abonelik ekranı doğru görünüyor; Aylık/Yıllık düğmesi ve kart kaydırma çalışıyor.
 - [x] İki aboneliğin inceleme görseli yüklendi: `docs/store/screenshots/abonelik_inceleme.png` (uygulamanın ekranından testle üretildi, 449,99 ₺). İstenirse iPhone görüntüsüyle değiştirilir.
-- [ ] Aylık aboneliği al. Apple penceresinde Sandbox / ücret alınmaz yazısını gör; yoksa onaylama.
+- [x] (104, kullanıcı bildirdi) Aylık aboneliği al. Apple penceresinde Sandbox / ücret alınmaz yazısını gör; yoksa onaylama.
 - [ ] "EmuYuva Aile bu yuvada etkin" yazmalı, plan Aile ve 60 dk olmalı, reklam alanı kaybolmalı.
 - [ ] Geri yükleme: uygulamayı silip kur, yeni yuva aç, "Satın alımları geri yükle".
 - [ ] Reklam alanı (boş kalabilir; reklama tıklanmaz), örnek yuvadaki **Çık** düğmesi, bildirim izni, sesle anlatma ve Gemini izin penceresi, iş devri.

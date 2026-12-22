@@ -63,10 +63,9 @@ class _VoiceCaptureScreenState extends ConsumerState<VoiceCaptureScreen> {
   /// Apple 5.1.2(i): kişisel veri üçüncü taraf yapay zekâya gitmeden önce
   /// sağlayıcı adıyla açık izin alınır. Onay cihazda saklanır; metin değişirse
   /// anahtar sürümü artırılarak yeniden sorulur.
-  static const _consentKey = 'ai_consent_google_v1';
 
   Future<bool> _ensureConsent() async {
-    if (await secureStorage.read(key: _consentKey) == 'yes') return true;
+    if (await secureStorage.read(key: aiConsentKey) == 'yes') return true;
     if (!mounted) return false;
     final ok = await showDialog<bool>(
       context: context,
@@ -97,7 +96,7 @@ class _VoiceCaptureScreenState extends ConsumerState<VoiceCaptureScreen> {
       ),
     );
     if (ok == true) {
-      await secureStorage.write(key: _consentKey, value: 'yes');
+      await secureStorage.write(key: aiConsentKey, value: 'yes');
       return true;
     }
     if (mounted) context.pushReplacement('/guide/new');

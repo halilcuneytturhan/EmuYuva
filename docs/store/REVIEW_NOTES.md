@@ -16,8 +16,10 @@ App Store Connect:
 - [ ] Demo hesap: canlı projede açılır, e-postası doğrulanır, içinde bir yuva, 2 rehber ve 2 iş olur.
       E-posta ve şifre **yalnız** App Store Connect'teki Sign-in alanına yazılır; bu dosyaya yazılmaz.
 - [ ] Ekran kaydı: gerçek iPhone'dan, uygulama silinip yeniden yüklenerek, açılıştan başlayarak.
-      Sıra: Başla (ad yaz) → iş ekle ve tamamla → rehber yaz → Ayarlar > Yuvanı kaydet; sonra demo
-      hesapla giriş → işi devret → Sesle anlat (izin penceresi görünsün) → Ayarlar → Hesabı sil. Sessiz, 720p yeterli.
+      Silmeden önce uygulamada **Oturumu kapat** (oturum Anahtar Zinciri'nde kalır, silmek yetmez).
+      Sıra: Başla (ad yaz) → iş ekle ve tamamla → rehber yaz → Ailem > Davet et → Abonelik, satın alma,
+      geri yükleme → **bu deneme hesabını** sil; sonra demo hesapla giriş → Sesle anlat (izin penceresi
+      görünsün) → ikinci üye varsa işi devret → Oturumu kapat. Demo hesap SİLİNMEZ. Sessiz, 720p yeterli.
       App Review Information → Attachment'a yüklenir.
 - [ ] İletişim bilgileri: ad, telefon (+90 biçiminde), e-posta. Ev adresi yazılmaz.
 

@@ -17,6 +17,10 @@ enum AppMode { signedOut, demo, real }
 
 const secureStorage = FlutterSecureStorage();
 
+/// Yapay zekâ izni hesaba aittir: çıkışta ve hesap silinince kaldırılır,
+/// aynı telefona giren başka hesaba yeniden sorulur.
+const aiConsentKey = 'ai_consent_google_v1';
+
 final localStoreProvider = Provider<LocalStore>((ref) => throw UnimplementedError('main içinde override edilir'));
 
 /// Supabase oturum değişimlerini dinler.

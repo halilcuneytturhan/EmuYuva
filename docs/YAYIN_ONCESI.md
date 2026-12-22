@@ -53,7 +53,7 @@ Fiyatlar mağazadan gelir; uygulamada sabit fiyat yoktur. Mağazada girilecek fi
 | Paket | Türkiye fiyatı | Not |
 |---|---|---|
 | Aylık | **49,99 ₺** | App Store / Play Console'da TRY fiyatı olarak seçilir |
-| Yıllık | **399,99 ₺** | Aylık 33,33 ₺'ye gelir, aylığa göre ~%33 tasarruf |
+| Yıllık | **449,99 ₺** | Aylık 37,50 ₺'ye gelir, aylığa göre ~%25 tasarruf |
 
 Diğer ülkeler için mağazanın bu fiyattan otomatik ürettiği karşılıklar kullanılabilir.
 

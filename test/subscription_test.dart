@@ -23,7 +23,7 @@ class _Store extends PurchaseService {
   @override
   Future<List<Package>> packages(String userId) async => const [
         Package(r'$rc_annual', PackageType.annual,
-            StoreProduct('y', '', '', 399.99, '₺399,99', 'TRY', pricePerMonthString: '₺33,33'), PresentedOfferingContext('default', null, null)),
+            StoreProduct('y', '', '', 449.99, '₺449,99', 'TRY', pricePerMonthString: '₺37,50'), PresentedOfferingContext('default', null, null)),
         Package(r'$rc_monthly', PackageType.monthly, StoreProduct('m', '', '', 49.99, '₺49,99', 'TRY'), PresentedOfferingContext('default', null, null)),
       ];
   @override
@@ -88,9 +88,9 @@ void main() {
 
   testWidgets('yıllık seçili açılır, aylığa geçince aylık satın alınır', (tester) async {
     final store = await pump(tester);
-    expect(find.text('₺399,99'), findsOneWidget);
+    expect(find.text('₺449,99'), findsOneWidget);
     expect(find.text('₺49,99'), findsOneWidget);
-    expect(find.text('Aylığa göre %33 tasarruf'), findsOneWidget);
+    expect(find.text('Aylığa göre %25 tasarruf'), findsOneWidget);
     if (shots) await expectLater(find.byType(MaterialApp), matchesGoldenFile('screenshots/out/abonelik_yillik.png'));
     await buy(tester);
     await tester.drag(find.byType(CustomScrollView), const Offset(0, 1500));

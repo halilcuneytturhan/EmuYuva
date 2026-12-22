@@ -6,8 +6,8 @@ Kodun yapısı için `README.md`, mağaza metinleri için `docs/store/`.
 ## 1. Kısa özet
 - EmuYuva: ailelerin ev işlerini ve ev rehberlerini paylaştığı Flutter uygulaması. Paket kimliği `com.emuyuva.app`.
 - **Hedef: 1.0'ı App Store'da yayınlamak.** Reklam ve abonelik 1.0'ın içinde, açık olacak (kullanıcı kararı, 22 Aralık). 1.1'e ertelemeyi önerme.
-- **Şu an:** TestFlight'ta **1.0.0 (103)** var (commit `e4421e3`). İncelemeye henüz **gönderilmedi**. 103'te yeni simge ve yeni abonelik ekranı **yok**; yeni build gerekiyor.
-- **Kaldığımız yer:** Abonelik ekranı EmuFit'teki tasarıma getirildi (kaydırmalı Aylık/Yıllık kartları). `main`'e push edildi, Codemagic'te yeni build (beklenen numara **104**) başlatılıyor. Sıradaki iş onu iPhone'da denemek ve satın alma (bölüm 4).
+- **Şu an:** TestFlight'ta **1.0.0 (104)** var ve `main`'deki son uygulama kodunun aynısı (`5ebf0cc`; yeni simge ve EmuFit tarzı abonelik ekranı içinde). İncelemeye henüz **gönderilmedi**.
+- **Kaldığımız yer:** App Store Connect 1.0 sayfası 22 Aralık akşamı dolduruldu (bölüm 4-E). Gönderimi bekleten iki şey: 104'te satın alma denemesi ve ekran kaydı (App Privacy tamam).
 
 ## 2. Çalışma kuralları
 - Kullanıcıyla **Türkçe** konuş. Panel işlerini ekran ekran, tek tek anlat; ne yazacağını ve hangi düğmeye basacağını söyle.
@@ -45,7 +45,7 @@ Kodun yapısı için `README.md`, mağaza metinleri için `docs/store/`.
 - Doğrulanmadı: uygulama sayfasında **Valid credentials** yazdığı. EmuFit'te satın alma bu yüzden çalışmamıştı.
 
 ### App Store Connect
-- Kullanıcı abonelikleri açtığını bildirdi: grup "EmuYuva Aile", `emuyuva_family_monthly`, `emuyuva_family_yearly`. Metinler `docs/store/ABONELIK_TR.md`. Türkiye fiyatı: **49,99 ₺ / 399,99 ₺** (panelde bu fiyatların girili olduğu doğrulanmadı).
+- Kullanıcı abonelikleri açtığını bildirdi: grup "EmuYuva Aile", `emuyuva_family_monthly`, `emuyuva_family_yearly`. Metinler `docs/store/ABONELIK_TR.md`. Türkiye fiyatı: **49,99 ₺ / 449,99 ₺** (22 Aralık'ta App Store Connect'te ikisi de doğrulandı). Grupta ikisi de Level 1 (içerik aynı; aylık ile yıllık arasında geçiş üst ya da alt paket sayılmaz).
 - Telefonda fiyatlar **$0.99 / $6.99** göründü; büyük ihtimalle TestFlight/Apple hesabı ABD mağazasını kullanıyor. TL gösterimi doğrulanmadı.
 
 ### AdMob (iOS)
@@ -63,13 +63,12 @@ Kodun yapısı için `README.md`, mağaza metinleri için `docs/store/`.
 
 **A. Yeni build**
 - [x] Abonelik ekranı `main`'e push edildi (22 Aralık).
-- [ ] 1.0.0 (104) TestFlight'a geldi mi, Codemagic'ten bak.
+- [x] 1.0.0 (104) TestFlight'ta, onaylı.
 
 **B. iPhone denemesi (yeni build, kullanıcı)**
 - [x] 103'te abonelik ekranı fiyatlarla geldi; RevenueCat ürünleri okuyor.
 - [ ] Yeni simge ve yeni abonelik ekranı doğru görünüyor; Aylık/Yıllık düğmesi ve kart kaydırma çalışıyor.
-- [ ] Satın almadan **önce** abonelik ekranının görüntüsünü al: iki aboneliğin inceleme görseli bu olacak (103'ün görüntüsü eski tasarım, kullanılmaz).
-- [ ] App Store Connect'te iki ürünün **Review Information > Screenshot** alanına yükle.
+- [x] İki aboneliğin inceleme görseli yüklendi: `docs/store/screenshots/abonelik_inceleme.png` (uygulamanın ekranından testle üretildi, 449,99 ₺). İstenirse iPhone görüntüsüyle değiştirilir.
 - [ ] Aylık aboneliği al. Apple penceresinde Sandbox / ücret alınmaz yazısını gör; yoksa onaylama.
 - [ ] "EmuYuva Aile bu yuvada etkin" yazmalı, plan Aile ve 60 dk olmalı, reklam alanı kaybolmalı.
 - [ ] Geri yükleme: uygulamayı silip kur, yeni yuva aç, "Satın alımları geri yükle".
@@ -84,15 +83,14 @@ Kodun yapısı için `README.md`, mağaza metinleri için `docs/store/`.
 - [ ] Gerçek iPhone'da tek parça: açılış, yuva kurma, iş ekle/tamamla, rehber, Ailem ve davet, sesle anlat (izin penceresi görünsün), abonelik + satın alma + geri yükleme, çıkış/giriş, ayrı bir deneme hesabıyla hesap silme. Ayrıntı: `docs/store/REVIEW_NOTES.md`.
 - [ ] App Review Information > Attachment'a yükle.
 
-**E. App Store Connect 1.0 sayfası** (hangi alanların dolu olduğu doğrulanmadı, tek tek bak)
-- [ ] Ad, alt başlık, açıklama, anahtar kelime: `docs/store/LISTING_TR.md`. Görseller: `store_1..4`.
-- [ ] Marketing URL `https://halilcuneytturhan.github.io/`; gizlilik ve destek `https://halilcuneytturhan.github.io/EmuYuva/site/{privacy,support}.html`.
-- [ ] Age Rating: Advertising **Yes** (beklenen sonuç 4+).
-- [ ] App Privacy: `docs/store/APP_PRIVACY.md` tablosu, takip **Hayır**.
-- [ ] Ülkeler: AB'nin 27 ülkesi ve Çin kapalı (DSA adresi herkese açık olduğu için; EmuEzan'daki gibi). Uygulama ücretsiz.
-- [ ] İnceleme notu: `docs/store/REVIEW_NOTES.md` > Notes. Menü adlarını son sürümle karşılaştır. İletişim bilgisi ve demo hesap.
-- [ ] Build seç: **son TestFlight sürümü** (103 ve öncesi gönderilmez).
-- [ ] **In-App Purchases and Subscriptions** bölümünden iki aboneliği de 1.0'a ekle. Atlanırsa ret gelir.
+**E. App Store Connect 1.0 sayfası** (22 Aralık'ta Chrome'dan dolduruldu)
+- [x] Build 104 seçili; açıklama, anahtar kelime, destek ve Marketing URL, dört görsel (`store_1..4`), İngilizce inceleme notu kayıtlı.
+- [x] Demo hesap ve iletişim alanları dolu (kullanıcı girdi; demo hesabın çalıştığı doğrulanmadı).
+- [x] Age Rating 4+ (Advertising Yes). Content Rights: üçüncü taraf içerik yok.
+- [x] Satış ülkesi: yalnız Türkiye (kullanıcının ayarı).
+- [x] App Privacy: `docs/store/APP_PRIVACY.md` tablosundaki 13 tür yayımlandı (22 Aralık), takip **Hayır**.
+- [ ] Ekran kaydı: App Review Information > Attachment.
+- [ ] Gönderirken 1.0, abonelik grubu ve **iki abonelik** aynı gönderime **Add for Review** ile eklenir. Atlanırsa ret gelir.
 - [ ] Hepsi tamamsa kullanıcı onayıyla **Submit for Review**.
 
 **F. Yayından sonra**

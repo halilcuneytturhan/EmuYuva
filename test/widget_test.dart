@@ -51,6 +51,15 @@ void main() {
     });
   }
 
+  testWidgets('örnek yuvadan üstteki düğmeyle çıkılır', (tester) async {
+    await pump(tester, size: const Size(390, 844), scale: 1, b: Brightness.light);
+    await tester.tap(find.text('Çık'));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.textContaining('Örnek yuvadasın'), findsNothing);
+    expect(find.byType(WelcomeScreen), findsOneWidget);
+  });
+
   testWidgets('iki dokunuşla iş eklenir ve geri alınır', (tester) async {
     await pump(tester, size: const Size(390, 844), scale: 1, b: Brightness.light);
     await tester.tap(find.bySemanticsLabel('Yeni iş ekle'));

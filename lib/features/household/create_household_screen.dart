@@ -2,11 +2,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:go_router/go_router.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../app/providers.dart';
 import '../../app/theme.dart';
+import '../../core/errors.dart';
 import '../../core/widgets.dart';
+import '../settings/settings_screens.dart';
 
 /// Gerçek hesapta henüz yuva yoksa gösterilir.
 class SetupChoiceScreen extends ConsumerWidget {
@@ -16,10 +17,8 @@ class SetupChoiceScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) => Scaffold(
         appBar: AppBar(actions: [
           TextButton(
-            onPressed: () async {
-              await ref.read(localStoreProvider).purgeAll();
-              await Supabase.instance.client.auth.signOut();
-            },
+            // Hesapsız kullanıcı çıkınca hesabına dönemez; ortak akış önce uyarır.
+            onPressed: () => signOut(context, ref),
             child: const Text('Çıkış yap'),
           ),
         ]),
@@ -106,7 +105,20 @@ class _CreateHouseholdScreenState extends ConsumerState<CreateHouseholdScreen> {
       } catch (_) {}
       if (mounted) context.go('/home');
     } catch (e) {
+      if (AppError.from(e).code == 'limit_households' && await _openExisting()) return;
       if (mounted) showError(context, e);
+    }
+  }
+
+  /// Yuva önceden açılmış ama liste eski kalmış olabilir: yenileyip var olanı açar.
+  Future<bool> _openExisting() async {
+    try {
+      final list = await ref.refresh(householdsProvider.future);
+      if (list.isEmpty) return false;
+      if (mounted) context.go('/home');
+      return true;
+    } catch (_) {
+      return false;
     }
   }
 

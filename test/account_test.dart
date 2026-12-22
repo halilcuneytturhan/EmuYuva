@@ -2,6 +2,7 @@ import 'package:drift/native.dart';
 import 'package:emuyuva/app/providers.dart';
 import 'package:emuyuva/app/router.dart';
 import 'package:emuyuva/app/theme.dart';
+import 'package:emuyuva/core/errors.dart';
 import 'package:emuyuva/data/demo_repository.dart';
 import 'package:emuyuva/data/local_store.dart';
 import 'package:emuyuva/data/models.dart';
@@ -14,7 +15,7 @@ import 'package:material_ui/material_ui.dart';
 class _World {
   AppMode mode = AppMode.signedOut;
   AccountInfo? account;
-  bool guestDisabled = false, failCreate = false;
+  bool guestDisabled = false, failCreate = false, limit = false, stale = false;
   final names = <String>[], created = <String>[];
 }
 
@@ -42,10 +43,11 @@ class _Repo extends DemoRepository {
   _Repo(this.w);
   final _World w;
   @override
-  Future<List<Household>> myHouseholds() async => w.created.isEmpty ? [] : super.myHouseholds();
+  Future<List<Household>> myHouseholds() async => w.created.isEmpty || w.stale ? [] : super.myHouseholds();
   @override
   Future<String> createHousehold(String name, String timezone) async {
     if (w.failCreate) throw Exception('ağ');
+    if (w.limit) throw const AppError('limit_households');
     w.created.add(name);
     return DemoRepository.householdId;
   }
@@ -117,6 +119,40 @@ void main() {
     await start(tester);
     expect(w.names.length, 1);
     expect(w.created.length, 1);
+  });
+
+  testWidgets('yuva zaten varsa ama liste eski kaldıysa var olan yuva açılır', (tester) async {
+    final w = _World()
+      ..mode = AppMode.real
+      ..limit = true
+      ..stale = true
+      ..created.add('Bizim Ev');
+    final c = await pump(tester, w);
+    expect(find.text('Yuvanı hazırlayalım'), findsOneWidget);
+    c.read(routerProvider).push('/create');
+    await tester.pumpAndSettle();
+    // Liste hâlâ boşsa hata gösterilir, ekranda kalınır.
+    await tester.tap(find.text('Yuvamı aç'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Oluşturabileceğin yuva sayısına'), findsOneWidget);
+    w.stale = false;
+    await tester.pump(const Duration(seconds: 10));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Yuvamı aç'));
+    await tester.pumpAndSettle();
+    expect(find.text('Yuvanın adı ne olsun?'), findsNothing);
+    expect(find.text('Yuvam'), findsWidgets);
+    expect(w.created.length, 1);
+  });
+
+  testWidgets('kurulum ekranından çıkarken hesapsız kullanıcı uyarılır', (tester) async {
+    final w = _World()
+      ..mode = AppMode.real
+      ..account = (guest: true, needsPassword: false, email: null, pendingEmail: null);
+    await pump(tester, w);
+    await tester.tap(find.text('Çıkış yap'));
+    await tester.pumpAndSettle();
+    expect(find.text('Yuvan kaybolacak'), findsOneWidget);
   });
 
   testWidgets('sunucuda kapalıysa e-postayla kayıt ekranına geçer', (tester) async {

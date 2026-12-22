@@ -35,7 +35,16 @@ class AppShell extends ConsumerWidget {
     return Scaffold(
       extendBody: true,
       body: Column(children: [
-        if (demo) const _Banner(text: 'Örnek yuvadasın · Bu veriler gerçek değil ve kaydedilmez', icon: Icons.science_outlined),
+        if (demo)
+          _Banner(
+            text: 'Örnek yuvadasın · Kaydedilmez',
+            icon: Icons.science_outlined,
+            action: 'Çık',
+            onAction: () {
+              ref.read(demoModeProvider.notifier).set(false);
+              context.go('/welcome');
+            },
+          ),
         if (!online && !demo) const _Banner(text: 'Çevrimdışı · Değişiklikler bağlantı gelince gönderilecek', icon: Icons.cloud_off_rounded),
         Expanded(child: shell),
       ]),
@@ -51,9 +60,11 @@ class AppShell extends ConsumerWidget {
 }
 
 class _Banner extends StatelessWidget {
-  const _Banner({required this.text, required this.icon});
+  const _Banner({required this.text, required this.icon, this.action, this.onAction});
   final String text;
   final IconData icon;
+  final String? action;
+  final VoidCallback? onAction;
 
   @override
   Widget build(BuildContext context) => Material(
@@ -66,6 +77,14 @@ class _Banner extends StatelessWidget {
               Icon(icon, size: 18, color: Brand.burgundyDeep),
               const SizedBox(width: 8),
               Expanded(child: Text(text, style: const TextStyle(color: Brand.burgundyDeep, fontWeight: FontWeight.w700, fontSize: 13))),
+              if (action != null)
+                FilledButton(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: Brand.burgundyDeep, foregroundColor: Brand.cream,
+                    minimumSize: const Size(60, 44), padding: const EdgeInsets.symmetric(horizontal: 16)),
+                  onPressed: onAction,
+                  child: Text(action!),
+                ),
             ]),
           ),
         ),

@@ -7,7 +7,7 @@ Kodun yapısı için `README.md`, mağaza metinleri için `docs/store/`.
 - EmuYuva: ailelerin ev işlerini ve ev rehberlerini paylaştığı Flutter uygulaması. Paket kimliği `com.emuyuva.app`.
 - **Hedef: 1.0'ı App Store'da yayınlamak.** Reklam ve abonelik 1.0'ın içinde, açık olacak (kullanıcı kararı, 22 Aralık). 1.1'e ertelemeyi önerme.
 - **Şu an:** TestFlight'ta **1.0.0 (103)** var (commit `e4421e3`). İncelemeye henüz **gönderilmedi**. 103'te yeni simge ve yeni abonelik ekranı **yok**; yeni build gerekiyor.
-- **Kaldığımız yer:** Abonelik ekranı EmuFit'teki tasarıma getirildi (kaydırmalı Aylık/Yıllık kartları). Kod testlerden geçti, bu not yazıldığında kullanıcının bilgisayarında **push onayı bekliyordu** (`git log` / `git status` ile bak). Sonra yeni iOS build'i, ardından satın alma denemesi (bölüm 4).
+- **Kaldığımız yer:** Abonelik ekranı EmuFit'teki tasarıma getirildi (kaydırmalı Aylık/Yıllık kartları). `main`'e push edildi, Codemagic'te yeni build (beklenen numara **104**) başlatılıyor. Sıradaki iş onu iPhone'da denemek ve satın alma (bölüm 4).
 
 ## 2. Çalışma kuralları
 - Kullanıcıyla **Türkçe** konuş. Panel işlerini ekran ekran, tek tek anlat; ne yazacağını ve hangi düğmeye basacağını söyle.
@@ -62,7 +62,8 @@ Kodun yapısı için `README.md`, mağaza metinleri için `docs/store/`.
 ## 4. Yapılacaklar (sırayla)
 
 **A. Yeni build**
-- [ ] Abonelik ekranı değişikliğini `main`'e push et, CI yeşil olunca Codemagic'te build başlat (ikisi de onayla).
+- [x] Abonelik ekranı `main`'e push edildi (22 Aralık).
+- [ ] 1.0.0 (104) TestFlight'a geldi mi, Codemagic'ten bak.
 
 **B. iPhone denemesi (yeni build, kullanıcı)**
 - [x] 103'te abonelik ekranı fiyatlarla geldi; RevenueCat ürünleri okuyor.

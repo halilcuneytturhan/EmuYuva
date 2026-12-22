@@ -190,10 +190,10 @@ void showError(BuildContext context, Object e) => showSnack(context, AppError.fr
 
 /// Çift gönderimi engelleyen buton: işlem sürerken devre dışı ve gösterge döner.
 class BusyButton extends StatefulWidget {
-  const BusyButton({super.key, required this.label, required this.onPressed, this.icon, this.outlined = false});
+  const BusyButton({super.key, required this.label, required this.onPressed, this.icon, this.trailingIcon, this.outlined = false});
   final String label;
   final Future<void> Function()? onPressed;
-  final IconData? icon;
+  final IconData? icon, trailingIcon;
   final bool outlined;
 
   @override
@@ -220,6 +220,7 @@ class _BusyButtonState extends State<BusyButton> {
         : Row(mainAxisSize: MainAxisSize.min, children: [
             if (widget.icon != null) ...[Icon(widget.icon, size: 20), const SizedBox(width: 8)],
             Flexible(child: Text(widget.label, overflow: TextOverflow.ellipsis)),
+            if (widget.trailingIcon != null) ...[const SizedBox(width: 12), Icon(widget.trailingIcon, size: 24)],
           ]);
     final onPressed = widget.onPressed == null || _busy ? null : _run;
     return Semantics(

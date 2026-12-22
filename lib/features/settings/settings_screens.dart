@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:archive/archive.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -285,8 +286,13 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
     final uid = ref.read(repoProvider).currentUserId;
     if (ref.read(repoProvider).isDemo || uid == null) return;
     try {
-      final p = await purchaseService.packages(uid);
-      if (mounted) setState(() => _packages = p);
+      final p = await ref.read(purchaseServiceProvider).packages(uid);
+      if (!mounted) return;
+      setState(() {
+        _packages = p;
+        _cards?.dispose();
+        _cards = PageController(viewportFraction: _PwCarousel.viewportFraction, initialPage: _index);
+      });
     } catch (e) {
       if (mounted) setState(() => _error = AppError.from(e).code == 'purchases_not_configured' ? 'purchases_not_configured' : 'load');
     }
@@ -308,15 +314,46 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
   }
 
   bool _yearly = true;
+  PageController? _cards;
+
+  @override
+  void dispose() {
+    _cards?.dispose();
+    super.dispose();
+  }
+
+  /// Karttaki sıra seçiciyle aynı: önce aylık, sonra yıllık.
+  List<Package> get _plans => [?_pkg(false), ?_pkg(true)];
+  int get _index => _yearly ? (_plans.length - 1).clamp(0, 1) : 0;
+
+  void _select(bool yearly) {
+    setState(() => _yearly = yearly);
+    final c = _cards;
+    if (c == null || !c.hasClients) return;
+    if (MediaQuery.disableAnimationsOf(context)) {
+      c.jumpToPage(_index);
+    } else {
+      c.animateToPage(_index, duration: const Duration(milliseconds: 320), curve: Curves.easeOutCubic);
+    }
+  }
 
   Package? _pkg(bool yearly) =>
       _packages?.where((p) => p.packageType == (yearly ? PackageType.annual : PackageType.monthly)).firstOrNull;
+
+  String _saving(bool yearly) {
+    final m = _pkg(false)?.storeProduct.price ?? 0, y = _pkg(true)?.storeProduct.price ?? 0;
+    if (yearly && m > 0) {
+      final pct = (100 - y / (m * 12) * 100).round();
+      if (pct > 0) return 'Aylığa göre %$pct tasarruf';
+    }
+    return 'İstediğin zaman iptal edebilirsin';
+  }
 
   Future<void> _buy(String uid, String householdId) async {
     final p = _pkg(_yearly) ?? _pkg(!_yearly);
     if (p == null) return;
     try {
-      final ok = await purchaseService.buy(uid, p);
+      final ok = await ref.read(purchaseServiceProvider).buy(uid, p);
       if (ok) {
         await _afterPurchase(householdId);
         if (mounted) showSnack(context, 'EmuYuva Aile bu yuvada etkin');
@@ -328,7 +365,7 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
 
   Future<void> _restore(String uid, String householdId) async {
     try {
-      final ok = await purchaseService.restore(uid);
+      final ok = await ref.read(purchaseServiceProvider).restore(uid);
       if (ok) await _afterPurchase(householdId);
       if (mounted) showSnack(context, ok ? 'Aboneliğin geri yüklendi' : 'Geri yüklenecek aktif abonelik bulunamadı');
     } catch (e) {
@@ -357,21 +394,33 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
         });
       }
       if (_packages == null) return const SizedBox(height: 220, child: LoadingView());
-      final pkg = _pkg(_yearly) ?? _pkg(!_yearly);
-      if (pkg == null) return const _PwNote('Mağazada şu an gösterilecek paket bulunamadı.');
-      final yearly = pkg.packageType == PackageType.annual;
-      final monthly = _pkg(false);
-      String note = 'İstediğin zaman iptal edebilirsin';
-      if (yearly && monthly != null && monthly.storeProduct.price > 0) {
-        final pct = (100 - pkg.storeProduct.price / (monthly.storeProduct.price * 12) * 100).round();
-        if (pct > 0) note = 'Aylığa göre %$pct tasarruf';
-      }
-      return _PwPlanCard(
-        // Fiyat mağazadan gelir; uygulamada sabit fiyat yoktur.
-        price: pkg.storeProduct.priceString,
-        term: yearly ? '/ yıl' : '/ ay',
-        perMonth: yearly ? pkg.storeProduct.pricePerMonthString : null,
-        note: note,
+      final plans = _plans;
+      if (plans.isEmpty) return const _PwNote('Mağazada şu an gösterilecek paket bulunamadı.');
+      return _PwCarousel(
+        controller: _cards!,
+        index: _index,
+        count: plans.length,
+        onChanged: (i) {
+          final yearly = plans[i].packageType == PackageType.annual;
+          if (yearly != _yearly) {
+            HapticFeedback.selectionClick();
+            setState(() => _yearly = yearly);
+          }
+        },
+        cardBuilder: (i) {
+          final product = plans[i].storeProduct;
+          final yearly = plans[i].packageType == PackageType.annual;
+          return _PwPlanCard(
+            name: yearly ? 'YILLIK' : 'AYLIK',
+            // Fiyat mağazadan gelir; uygulamada sabit fiyat yoktur.
+            price: product.priceString,
+            term: yearly ? '/ yıl' : '/ ay',
+            perMonth: yearly ? product.pricePerMonthString : null,
+            note: _saving(yearly),
+            selected: i == _index,
+            onTap: () => _select(yearly),
+          );
+        },
       );
     }
 
@@ -391,8 +440,8 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(24, 12, 16, 0),
                   child: Row(children: [
-                    const _PwBrand(),
-                    const Spacer(),
+                    // Büyük yazıda kapat düğmesini dışarı itmesin, sığacak kadar küçülsün.
+                    const Expanded(child: Align(alignment: Alignment.centerLeft, child: FittedBox(fit: BoxFit.scaleDown, child: _PwBrand()))),
                     IconButton(
                       tooltip: 'Kapat',
                       onPressed: () => Navigator.maybePop(context),
@@ -420,7 +469,7 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
                 ),
                 const SizedBox(height: 22),
                 if (!isFamily)
-                  Center(child: _PwToggle(yearly: _yearly, onChanged: (v) => setState(() => _yearly = v))),
+                  Center(child: _PwToggle(yearly: _yearly, onChanged: _select)),
                 const SizedBox(height: 16),
               ]),
             ),
@@ -448,7 +497,7 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
                     Center(
                       child: _PwLink('Aboneliği mağazada yönet', size: 14, weight: FontWeight.w600, color: _Pw.link, onTap: () async {
                         try {
-                          final url = await purchaseService.managementUrl(uid!);
+                          final url = await ref.read(purchaseServiceProvider).managementUrl(uid!);
                           final fallback = Platform.isIOS ? 'https://apps.apple.com/account/subscriptions' : 'https://play.google.com/store/account/subscriptions';
                           await launchUrl(Uri.parse(url ?? fallback), mode: LaunchMode.externalApplication);
                         } catch (e) {
@@ -598,8 +647,13 @@ class _PwBestPrice extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.only(top: 6),
             child: Row(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Text('En iyi fiyat',
-                  style: TextStyle(color: Brand.gold, fontSize: 19, fontWeight: FontWeight.w600, fontStyle: FontStyle.italic, height: 1)),
+              const Flexible(
+                child: Text('En iyi fiyat',
+                    maxLines: 1,
+                    softWrap: false,
+                    overflow: TextOverflow.fade,
+                    style: TextStyle(fontFamily: 'Caveat', color: Brand.gold, fontSize: 22, fontWeight: FontWeight.w600, height: 1)),
+              ),
               Padding(
                 padding: const EdgeInsetsDirectional.only(start: 4, top: 8),
                 child: Transform.rotate(angle: 0.21, child: const Icon(Icons.south_east_rounded, color: Brand.gold, size: 18)),
@@ -610,69 +664,164 @@ class _PwBestPrice extends StatelessWidget {
       );
 }
 
-class _PwPlanCard extends StatelessWidget {
-  const _PwPlanCard({required this.price, required this.term, required this.perMonth, required this.note});
-  final String price, term, note;
-  final String? perMonth;
+/// EmuFit'teki gibi: ortadaki kart seçili ve tam boy, yandaki küçük ve soluk.
+class _PwCarousel extends StatelessWidget {
+  const _PwCarousel({required this.controller, required this.index, required this.count, required this.onChanged, required this.cardBuilder});
+  static const viewportFraction = 0.66;
+
+  /// Figtree'de ₺ yok; işaret her telefonda aynı görünsün diye Inter Tight'tan alınır.
+  static const priceFallback = ['InterTight'];
+  final PageController controller;
+  final int index, count;
+  final ValueChanged<int> onChanged;
+  final Widget Function(int index) cardBuilder;
 
   @override
   Widget build(BuildContext context) {
-    const ink = Color(0xFF2C0414);
-    return Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 300),
-        child: Container(
-          padding: const EdgeInsets.fromLTRB(18, 20, 18, 12),
-          decoration: BoxDecoration(
-            color: const Color(0xFFFFF6E3),
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: Brand.gold, width: 2),
-            boxShadow: [
-              BoxShadow(color: Brand.gold.withValues(alpha: 0.10), spreadRadius: 3),
-              BoxShadow(color: Brand.gold.withValues(alpha: 0.18), blurRadius: 34, offset: const Offset(0, 10)),
-            ],
+    final textScale = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.35);
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    return Column(children: [
+      SizedBox(
+        height: 340 * textScale,
+        child: PageView.builder(
+          controller: controller,
+          itemCount: count,
+          clipBehavior: Clip.none,
+          onPageChanged: onChanged,
+          itemBuilder: (context, i) => AnimatedBuilder(
+            animation: controller,
+            builder: (context, child) {
+              final page = controller.hasClients && controller.position.haveDimensions ? controller.page ?? index.toDouble() : index.toDouble();
+              final delta = (i - page).clamp(-1.0, 1.0);
+              final scale = 1 - 0.15 * delta.abs();
+              return Opacity(
+                opacity: 1 - 0.45 * delta.abs(),
+                child: Transform(
+                  alignment: Alignment.center,
+                  transform: Matrix4.identity()
+                    ..setEntry(3, 2, 0.0012)
+                    ..rotateY(reduceMotion ? 0 : -delta * 0.09)
+                    ..scaleByDouble(scale, scale, 1, 1),
+                  child: child,
+                ),
+              );
+            },
+            child: Padding(padding: const EdgeInsets.fromLTRB(6, 6, 6, 10), child: cardBuilder(i)),
           ),
-          child: Column(children: [
-            const Text('AİLE', style: TextStyle(color: ink, fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: -0.3, height: 1)),
-            Container(
-              width: 22,
-              height: 3,
-              margin: const EdgeInsets.fromLTRB(0, 9, 0, 11),
-              decoration: BoxDecoration(color: ink.withValues(alpha: 0.35), borderRadius: BorderRadius.circular(2)),
+        ),
+      ),
+      if (count > 1) ...[
+        const SizedBox(height: 8),
+        Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          for (var i = 0; i < count; i++)
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              margin: const EdgeInsets.symmetric(horizontal: 3),
+              width: i == index ? 18 : 6,
+              height: 6,
+              decoration: BoxDecoration(color: i == index ? Brand.gold : Colors.white.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(999)),
             ),
-            FittedBox(
+        ]),
+      ],
+    ]);
+  }
+}
+
+class _PwPlanCard extends StatelessWidget {
+  const _PwPlanCard({required this.name, required this.price, required this.term, required this.perMonth, required this.note, required this.selected, required this.onTap});
+  final String name, price, term, note;
+  final String? perMonth;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final ink = selected ? const Color(0xFF2C0414) : Brand.cream;
+    final body = selected ? const Color(0xFF5A2A38) : _Pw.soft;
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          curve: Curves.easeOut,
+          padding: const EdgeInsets.fromLTRB(16, 18, 16, 12),
+          decoration: BoxDecoration(
+            color: selected ? const Color(0xFFFFF6E3) : const Color(0xFF2A0A17),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: selected ? Brand.gold : const Color(0xFF45202E), width: selected ? 1.5 : 1),
+            boxShadow: selected
+                ? [
+                    BoxShadow(color: Brand.gold.withValues(alpha: 0.16), spreadRadius: 4),
+                    BoxShadow(color: Brand.gold.withValues(alpha: 0.26), blurRadius: 30, offset: const Offset(0, 12)),
+                  ]
+                : null,
+          ),
+          // Büyük yazı boyutunda içerik taşmaz, karta sığacak kadar küçülür.
+          child: LayoutBuilder(
+            builder: (context, c) => FittedBox(
               fit: BoxFit.scaleDown,
-              child: Text(price, style: const TextStyle(color: ink, fontSize: 32, fontWeight: FontWeight.w800, letterSpacing: -1, height: 1)),
-            ),
-            const SizedBox(height: 7),
-            Text(term, style: const TextStyle(color: Color(0xFF5A2A38), fontSize: 14, fontWeight: FontWeight.w600, height: 1)),
-            if (perMonth != null) ...[
-              const SizedBox(height: 10),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-                decoration: BoxDecoration(color: Brand.gold, borderRadius: BorderRadius.circular(999)),
-                child: Text('$perMonth / ay', style: const TextStyle(color: ink, fontSize: 13, fontWeight: FontWeight.w700, height: 1)),
-              ),
-            ],
-            const SizedBox(height: 10),
-            for (final f in const ['Yuvadaki herkes için reklamsız', 'Her rehberin son 100 sürümü', 'Tek abonelik, bütün yuvaya'])
-              Padding(
-                padding: const EdgeInsets.only(top: 6),
-                child: Row(children: [
-                  const Icon(Icons.check_rounded, size: 16, color: Brand.goldDeep),
-                  const SizedBox(width: 7),
-                  Expanded(
-                    child: Text(f, maxLines: 1, overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(color: Color(0xFF5A2A38), fontSize: 12.5, fontWeight: FontWeight.w600, height: 1.2)),
+              alignment: Alignment.topCenter,
+              child: SizedBox(
+                width: c.maxWidth,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: c.maxHeight),
+                  child: IntrinsicHeight(
+                    child: Column(children: [
+                      Text(name, style: TextStyle(color: ink, fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: -0.3, height: 1)),
+                      Container(
+                        width: 22,
+                        height: 3,
+                        margin: const EdgeInsets.fromLTRB(0, 9, 0, 11),
+                        decoration: BoxDecoration(color: ink.withValues(alpha: 0.35), borderRadius: BorderRadius.circular(2)),
+                      ),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(price, style: TextStyle(fontFamilyFallback: _PwCarousel.priceFallback, color: ink, fontSize: 32, fontWeight: FontWeight.w800, letterSpacing: -1, height: 1)),
+                      ),
+                      const SizedBox(height: 7),
+                      Text(term, style: TextStyle(color: body, fontSize: 14, fontWeight: FontWeight.w600, height: 1)),
+                      if (perMonth != null) ...[
+                        const SizedBox(height: 10),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                          decoration: BoxDecoration(color: selected ? Brand.gold : const Color(0xFF45202E), borderRadius: BorderRadius.circular(999)),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text('$perMonth / ay', style: TextStyle(fontFamilyFallback: _PwCarousel.priceFallback, color: ink, fontSize: 13, fontWeight: FontWeight.w700, height: 1)),
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 10),
+                      for (final f in const ['Herkes için reklamsız', 'Son 100 rehber sürümü', 'Bütün yuvaya tek abonelik'])
+                        Padding(
+                          padding: const EdgeInsets.only(top: 6),
+                          child: Row(children: [
+                            Icon(Icons.check_rounded, size: 15, color: selected ? Brand.goldDeep : body),
+                            const SizedBox(width: 7),
+                            Expanded(
+                              child: Text(f, maxLines: 1, overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(color: body, fontSize: 12.5, fontWeight: FontWeight.w600, height: 1.2)),
+                            ),
+                          ]),
+                        ),
+                      const Spacer(),
+                      FractionallySizedBox(
+                        widthFactor: 0.78,
+                        child: Container(height: 1, margin: const EdgeInsets.fromLTRB(0, 14, 0, 11), color: ink.withValues(alpha: 0.16)),
+                      ),
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: 34),
+                        child: Text(note, textAlign: TextAlign.center, style: TextStyle(color: body, fontSize: 13, fontWeight: FontWeight.w500, height: 1.35)),
+                      ),
+                    ]),
                   ),
-                ]),
+                ),
               ),
-            FractionallySizedBox(
-              widthFactor: 0.78,
-              child: Container(height: 1, margin: const EdgeInsets.fromLTRB(0, 14, 0, 11), color: ink.withValues(alpha: 0.16)),
             ),
-            Text(note, textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFF6B3A48), fontSize: 13, fontWeight: FontWeight.w500, height: 1.35)),
-          ]),
+          ),
         ),
       ),
     );
@@ -698,12 +847,12 @@ class _PwContinue extends StatelessWidget {
                   backgroundColor: Brand.gold,
                   foregroundColor: Brand.burgundyDeep,
                   shape: const StadiumBorder(),
-                  textStyle: const TextStyle(fontSize: 21, fontWeight: FontWeight.w700),
+                  textStyle: const TextStyle(fontFamily: 'Figtree', fontSize: 21, fontWeight: FontWeight.w700),
                   minimumSize: const Size.fromHeight(60),
                 ),
               ),
             ),
-            child: BusyButton(label: 'Devam et', icon: Icons.arrow_forward_rounded, onPressed: onPressed),
+            child: BusyButton(label: 'Devam et', trailingIcon: Icons.arrow_forward_rounded, onPressed: onPressed),
           ),
         ),
       );

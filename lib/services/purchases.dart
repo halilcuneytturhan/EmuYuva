@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:purchases_flutter/purchases_flutter.dart';
 
 import '../app/config.dart';
@@ -68,3 +69,5 @@ class PurchaseService {
 }
 
 final purchaseService = PurchaseService();
+
+final purchaseServiceProvider = Provider<PurchaseService>((ref) => purchaseService);

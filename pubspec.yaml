@@ -96,6 +96,10 @@ flutter:
           weight: 700
         - asset: assets/fonts/Figtree-800.ttf
           weight: 800
+    # Yalnız abonelik ekranındaki el yazısı etiket (EmuFit ile aynı).
+    - family: Caveat
+      fonts:
+        - asset: assets/fonts/Caveat.ttf
     - family: InterTight
       fonts:
         - asset: assets/fonts/InterTight-800.ttf

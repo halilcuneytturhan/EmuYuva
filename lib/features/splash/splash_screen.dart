@@ -99,7 +99,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
   }
 }
 
-const logoAspect = 806 / 818;
+const logoAspect = 806 / 838;
 
 /// Tek parça, şeffaf zeminli EmuYuva logosu.
 class BrandLogo extends StatelessWidget {

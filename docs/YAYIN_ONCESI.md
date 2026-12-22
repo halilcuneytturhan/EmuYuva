@@ -48,7 +48,16 @@ Metinler taslaktır; hukuki inceleme gerekir.
 | Webhook Authorization | `REVENUECAT_WEBHOOK_AUTH` ile aynı rastgele değer |
 | Secret API key (v1) | `REVENUECAT_SECRET_API_KEY` — webhook olayı RevenueCat REST API'den yeniden doğrulanır |
 
-Fiyatlar mağazadan gelir; uygulamada sabit fiyat yoktur. Not: RevenueCat webhook'ları HMAC
+Fiyatlar mağazadan gelir; uygulamada sabit fiyat yoktur. Mağazada girilecek fiyatlar:
+
+| Paket | Türkiye fiyatı | Not |
+|---|---|---|
+| Aylık | **49,99 ₺** | App Store / Play Console'da TRY fiyatı olarak seçilir |
+| Yıllık | **399,99 ₺** | Aylık 33,33 ₺'ye gelir, aylığa göre ~%33 tasarruf |
+
+Diğer ülkeler için mağazanın bu fiyattan otomatik ürettiği karşılıklar kullanılabilir.
+
+Not: RevenueCat webhook'ları HMAC
 imzası yerine panelde tanımlanan `Authorization` başlığıyla doğrulanır; ek güvence olarak her olay
 RevenueCat REST API'den abone kaydı okunarak teyit edilir.
 

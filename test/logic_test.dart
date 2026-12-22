@@ -11,6 +11,11 @@ TaskSeries series(Recurrence r, {int? monthDay, List<int> weekdays = const [], D
     TaskSeries(id: 's', title: 't', recurrence: r, monthDay: monthDay, weekdays: weekdays, startsOn: start ?? DateTime(2027, 1, 31));
 
 void main() {
+  test('büyük harf Türkçe kurala uyar', () {
+    expect(trUpper('Cihaz'), 'CİHAZ');
+    expect(trUpper('Sabitlenmiş ışık'), 'SABİTLENMİŞ IŞIK');
+  });
+
   group('Tekrar kuralı (sunucudaki next_due ile aynı sonuçlar)', () {
     test('aylık 31: şubatta ayın son günü, martta 31', () {
       final s = series(Recurrence.monthly, monthDay: 31);

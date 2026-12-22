@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/providers.dart';
 import '../../core/widgets.dart';
 import '../../data/models.dart';
+import '../ads/ads.dart';
 import 'task_widgets.dart';
 
 enum TaskFilter { mine, all, today, upcoming, overdue }
@@ -87,6 +88,7 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
                 AsyncError(:final error) => [SliverFillRemaining(hasScrollBody: false, child: StateView.error(error, onRetry: () => ref.invalidate(tasksProvider(h.id))))],
                 _ => [const SliverFillRemaining(hasScrollBody: false, child: LoadingView())],
               },
+              if (tasks.value?.isNotEmpty ?? false) const SliverToBoxAdapter(child: AdBanner()),
               SliverToBoxAdapter(child: SizedBox(height: MediaQuery.paddingOf(context).bottom + 24)),
             ]),
           );

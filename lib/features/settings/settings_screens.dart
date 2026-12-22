@@ -20,6 +20,7 @@ import '../../core/widgets.dart';
 import '../../data/models.dart';
 import '../../services/notifications.dart';
 import '../../services/purchases.dart';
+import '../ads/ads.dart';
 import '../auth/account.dart';
 import 'legal_texts.dart';
 
@@ -110,6 +111,8 @@ class SettingsScreen extends ConsumerWidget {
         const SectionLabel('Verilerim'),
         if (!demo) tile(Icons.download_outlined, 'Verilerimi dışa aktar', sub: 'Erişebildiğin kayıtlar, okunabilir JSON (ZIP)', onTap: () => _export(context, ref)),
         tile(Icons.privacy_tip_outlined, 'Gizlilik metni', onTap: () => context.push('/legal/privacy')),
+        if (ref.watch(adPrivacyOptionsProvider).value ?? false)
+          tile(Icons.ads_click_rounded, 'Reklam gizlilik seçenekleri', onTap: () => ref.read(adsGatewayProvider)?.showPrivacyOptions()),
         tile(Icons.description_outlined, 'Kullanım koşulları', onTap: () => context.push('/legal/terms')),
         tile(Icons.support_agent_outlined, 'Destek', sub: AppConfig.supportEmail.isEmpty ? 'Destek adresi yayın öncesi eklenecek' : AppConfig.supportEmail,
             onTap: AppConfig.supportEmail.isEmpty ? null : () => launchUrl(Uri(scheme: 'mailto', path: AppConfig.supportEmail, query: 'subject=EmuYuva destek'))),
@@ -333,7 +336,7 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
           child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('EMUYUVA AİLE', style: TextStyle(fontFamily: mono, fontWeight: FontWeight.w700, letterSpacing: 1.3, fontSize: 12, color: Brand.gold)),
             SizedBox(height: 8),
-            Text('• Yuva başına 8 üye\n• 500 aktif rehber\n• Aylık 60 dakika sesten metne\n• Aylık 100 yapay zekâ rehber düzenleme\n• Genişletilmiş sürüm geçmişi ve dışa aktarma', style: TextStyle(height: 1.6)),
+            Text('• Yuvadaki herkes için reklamsız\n• Ayda 60 dakika sesle anlatma (ücretsizde 15)\n• Ayda 100 yapay zekâ rehber düzenleme (ücretsizde 30)\n• 500 aktif rehber (ücretsizde 100)\n• Her rehberin son 100 sürümü (ücretsizde 5)', style: TextStyle(height: 1.6)),
             SizedBox(height: 6),
             Text('Abonelik, satın aldığın kişi olarak bağladığın tek yuvaya fayda sağlar.', style: TextStyle(fontSize: 13)),
           ]),
@@ -507,7 +510,7 @@ class SectionLabelPadless extends StatelessWidget {
   const SectionLabelPadless(this.text, {super.key});
   final String text;
   @override
-  Widget build(BuildContext context) => Padding(padding: const EdgeInsets.only(top: 20, bottom: 6), child: Text(text.toUpperCase(), style: context.t.labelMedium));
+  Widget build(BuildContext context) => Padding(padding: const EdgeInsets.only(top: 20, bottom: 6), child: Text(trUpper(text), style: context.t.labelMedium));
 }
 
 class SyncStatusScreen extends ConsumerWidget {

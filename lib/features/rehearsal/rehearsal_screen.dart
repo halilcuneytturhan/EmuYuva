@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/providers.dart';
 import '../../app/theme.dart';
+import '../../core/turkish.dart';
 import '../../core/widgets.dart';
 import '../../data/models.dart';
 
@@ -129,7 +130,7 @@ class _RehearsalScreenState extends ConsumerState<RehearsalScreen> {
       children: [
         Semantics(label: 'Soru ${_index + 1} / ${a.questions.length}', child: LinearProgressIndicator(value: (_index + 1) / a.questions.length, color: Brand.gold, backgroundColor: context.c.panel, minHeight: 4, borderRadius: BorderRadius.circular(4))),
         const SizedBox(height: 20),
-        Text((a.id == 'custom' ? _custom.text : a.title).toUpperCase(), style: context.t.labelSmall),
+        Text(trUpper(a.id == 'custom' ? _custom.text : a.title), style: context.t.labelSmall),
         const SizedBox(height: 6),
         Text(q, style: context.t.headlineSmall),
         const SizedBox(height: 16),
@@ -222,6 +223,6 @@ class SectionLabelNoPad extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(top: 12, bottom: 10),
-        child: Semantics(header: true, child: Text(text.toUpperCase(), style: context.t.labelMedium)),
+        child: Semantics(header: true, child: Text(trUpper(text), style: context.t.labelMedium)),
       );
 }

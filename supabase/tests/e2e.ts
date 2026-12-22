@@ -175,6 +175,12 @@ if (Deno.env.get("WEBHOOK_AUTH")) {
   const { data: h2 } = await A.c.rpc("create_household", { p_name: "İkinci Ev", p_timezone: "Europe/Istanbul" });
   await A.c.rpc("attach_subscription", { p_household: h2 });
   ok((await A.c.rpc("household_plan", { h })).data === "free" && (await A.c.rpc("household_plan", { h: h2 })).data === "family", "aynı satın alma iki yuvaya birden uygulanmıyor");
+  const moved = await hook({ event: { id: `tr-${stamp}`, type: "TRANSFER", transferred_from: [A.id], transferred_to: [B.id], event_timestamp_ms: Date.now() } });
+  await moved.body?.cancel();
+  const { data: rows } = await admin.from("entitlements").select("user_id, plan").in("user_id", [A.id, B.id]);
+  const planOf = (id: string) => rows?.find((r) => r.user_id === id)?.plan;
+  ok(moved.ok && planOf(B.id) === "family" && planOf(A.id) === "free", "geri yüklenen abonelik yeni hesaba geçti");
+  ok((await A.c.rpc("household_plan", { h: h2 })).data === "free", "eski hesabın yuvasında abonelik kalmadı");
 }
 
 console.log("9) Üyelikten çıkarma");

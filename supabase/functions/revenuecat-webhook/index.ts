@@ -30,6 +30,40 @@ function statusFromEvent(type: string): Status | null {
   }
 }
 
+const UUID = /^[0-9a-f-]{36}$/;
+const live = (d?: string | null) => !d || new Date(d) > new Date();
+
+/**
+ * Satın alma başka hesaba taşındı (ör. uygulama silinip hesapsız yeniden başlandı, sonra
+ * "geri yükle" dendi). Bu olayda app_user_id yoktur; hak eski kullanıcıdan yenisine geçer.
+ */
+async function transfer(from: string[], to: string[], eventAt: string) {
+  const db = admin();
+  const { data: old, error: readErr } = from.length
+    ? await db.from("entitlements").select("plan, status, product_id, expires_at").in("user_id", from).eq("plan", "family")
+      .order("expires_at", { ascending: false }).limit(1)
+    : { data: [], error: null };
+  if (readErr) throw readErr;
+  for (const userId of to) {
+    const sub = await fetchSubscriber(userId);
+    const ent = sub?.entitlements?.[ENTITLEMENT];
+    // Anahtar varsa RevenueCat kaydı esas alınır; yoksa eski kullanıcının hakkı taşınır.
+    const row = sub
+      ? (ent && live(ent.expires_date) ? { plan: "family", status: "active", product_id: ent.product_identifier, expires_at: ent.expires_date } : null)
+      : old?.[0];
+    if (!row) continue;
+    const { error } = await db.from("entitlements").upsert({ ...row, user_id: userId, last_event_at: eventAt, updated_at: new Date().toISOString() });
+    if (error) throw error;
+  }
+  if (!from.length) return;
+  const { error: offErr } = await db.from("entitlements")
+    .update({ plan: "free", status: "expired", last_event_at: eventAt, updated_at: new Date().toISOString() }).in("user_id", from);
+  if (offErr) throw offErr;
+  // Eski bağ kalırsa yeni sahip aynı yuvaya bağlanamaz (household_has_subscription).
+  const { error: linkErr } = await db.from("household_subscriptions").delete().in("purchaser_id", from);
+  if (linkErr) throw linkErr;
+}
+
 Deno.serve(async (req) => {
   const expected = Deno.env.get("REVENUECAT_WEBHOOK_AUTH");
   if (!expected) return json({ error: "not_configured" }, 503);
@@ -49,9 +83,24 @@ Deno.serve(async (req) => {
     if (error && error.code !== "23505") throw error;
   };
 
-  const userId: string = ev.app_user_id;
-  if (!/^[0-9a-f-]{36}$/.test(userId ?? "")) { await markDone(); return json({ ok: true, ignored: "anonymous_user" }); }
   const eventAt = new Date(Number(ev.event_timestamp_ms) || Date.now()).toISOString();
+
+  if (ev.type === "TRANSFER") {
+    const ids = (v: unknown) => (Array.isArray(v) ? v : []).filter((x): x is string => typeof x === "string" && UUID.test(x));
+    const to = ids(ev.transferred_to);
+    try {
+      await transfer(ids(ev.transferred_from).filter((x) => !to.includes(x)), to, eventAt);
+      await markDone();
+    } catch (e) {
+      logEvent("rc_transfer_failed", { code: String((e as { code?: string }).code ?? e).slice(0, 60) });
+      return json({ error: "transfer_failed" }, 500); // RevenueCat yeniden dener
+    }
+    logEvent("rc_event", { type: ev.type });
+    return json({ ok: true });
+  }
+
+  const userId: string = ev.app_user_id;
+  if (!UUID.test(userId ?? "")) { await markDone(); return json({ ok: true, ignored: "anonymous_user" }); }
 
   let status = statusFromEvent(ev.type);
   let expiresAt: string | null = ev.expiration_at_ms ? new Date(Number(ev.expiration_at_ms)).toISOString() : null;
@@ -64,9 +113,8 @@ Deno.serve(async (req) => {
     if (ent) {
       expiresAt = ent.expires_date;
       productId = ent.product_identifier;
-      const live = !ent.expires_date || new Date(ent.expires_date) > new Date();
       const grace = ent.grace_period_expires_date && new Date(ent.grace_period_expires_date) > new Date();
-      status = live ? (status === "billing_issue" ? "billing_issue" : (status === "cancelled" ? "cancelled" : "active"))
+      status = live(ent.expires_date) ? (status === "billing_issue" ? "billing_issue" : (status === "cancelled" ? "cancelled" : "active"))
         : grace ? "grace" : (status === "refunded" ? "refunded" : "expired");
     } else if (sub) {
       status = status === "refunded" ? "refunded" : "expired";

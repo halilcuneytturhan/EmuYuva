@@ -7,6 +7,7 @@ import '../../core/glass_nav.dart';
 import '../../core/turkish.dart';
 import '../../core/widgets.dart';
 import '../../data/models.dart';
+import '../ads/ads.dart';
 import '../home/home_screen.dart' show HeaderBar;
 import 'invite_sheet.dart';
 
@@ -47,6 +48,7 @@ class FamilyScreen extends ConsumerWidget {
                 _ => [const SliverFillRemaining(hasScrollBody: false, child: LoadingView())],
               },
               if (h.canManage) SliverToBoxAdapter(child: _InviteList(householdId: h.id)),
+              if (members.hasValue) const SliverToBoxAdapter(child: AdBanner()),
               SliverToBoxAdapter(child: SizedBox(height: GlassNavBar.reservedHeight(context) + 16)),
             ]),
           );

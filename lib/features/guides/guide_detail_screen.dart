@@ -60,7 +60,7 @@ class _Body extends ConsumerWidget {
     };
 
     return ListView(padding: const EdgeInsets.fromLTRB(kSide, 0, kSide, 48), children: [
-      Text((guideCategories[g.category] ?? 'Genel').toUpperCase(), style: context.t.labelSmall),
+      Text(trUpper(guideCategories[g.category] ?? 'Genel'), style: context.t.labelSmall),
       const SizedBox(height: 4),
       Text(g.title, style: context.t.headlineMedium),
       if (g.summary.isNotEmpty) ...[const SizedBox(height: 8), Text(g.summary, style: context.t.bodyLarge)],
@@ -130,7 +130,7 @@ class SectionLabelPad extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(top: 24, bottom: 10),
-        child: Semantics(header: true, child: Text(text.toUpperCase(), style: context.t.labelMedium)),
+        child: Semantics(header: true, child: Text(trUpper(text), style: context.t.labelMedium)),
       );
 }
 

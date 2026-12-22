@@ -8,6 +8,7 @@ import '../../core/glass_nav.dart';
 import '../../core/turkish.dart';
 import '../../core/widgets.dart';
 import '../../data/models.dart';
+import '../ads/ads.dart';
 import '../home/home_screen.dart' show HeaderBar;
 import 'templates.dart';
 
@@ -128,6 +129,7 @@ class _GuidesScreenState extends ConsumerState<GuidesScreen> {
                 AsyncError(:final error) => [SliverFillRemaining(hasScrollBody: false, child: StateView.error(error, onRetry: () => ref.invalidate(guidesProvider(h.id))))],
                 _ => [const SliverFillRemaining(hasScrollBody: false, child: LoadingView())],
               },
+              if (guides.value?.isNotEmpty ?? false) const SliverToBoxAdapter(child: AdBanner()),
               SliverToBoxAdapter(child: SizedBox(height: GlassNavBar.reservedHeight(context) + 16)),
             ]),
           );

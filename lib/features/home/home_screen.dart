@@ -8,6 +8,7 @@ import '../../core/glass_nav.dart';
 import '../../core/turkish.dart';
 import '../../core/widgets.dart';
 import '../../data/models.dart';
+import '../ads/ads.dart';
 import '../auth/account.dart';
 import '../family/invite_sheet.dart';
 import '../tasks/quick_add_sheet.dart';
@@ -30,9 +31,9 @@ class HeaderBar extends ConsumerWidget {
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              if (showDate) Text(trDate(DateTime.now(), weekday: true).toUpperCase(), style: context.t.labelSmall),
+              if (showDate) Text(trUpper(trDate(DateTime.now(), weekday: true)), style: context.t.labelSmall),
               if (active != null && !showDate)
-                Text(active.name.toUpperCase(), style: context.t.labelSmall, overflow: TextOverflow.ellipsis),
+                Text(trUpper(active.name), style: context.t.labelSmall, overflow: TextOverflow.ellipsis),
               const SizedBox(height: 4),
               Semantics(header: true, child: Text(title, style: context.t.headlineMedium)),
             ]),
@@ -112,7 +113,7 @@ class _HomeBody extends ConsumerWidget {
                           onTap: () => context.push('/guides/${g.id}'),
                           semanticLabel: 'Rehber: ${g.title}',
                           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            Text(categoryLabel(g.category).toUpperCase(), style: const TextStyle(fontFamily: mono, fontWeight: FontWeight.w700, fontSize: 11, letterSpacing: 1.2)),
+                            Text(trUpper(categoryLabel(g.category)), style: const TextStyle(fontFamily: mono, fontWeight: FontWeight.w700, fontSize: 11, letterSpacing: 1.2)),
                             const Spacer(),
                             Text(g.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16.5, height: 1.2)),
                             Text('${g.steps.length} adım', style: const TextStyle(fontSize: 12.5)),
@@ -127,6 +128,7 @@ class _HomeBody extends ConsumerWidget {
           _ => const <Widget>[],
         },
 
+        if (tasks.value?.isNotEmpty ?? false) const SliverToBoxAdapter(child: AdBanner()),
         SliverToBoxAdapter(child: SizedBox(height: GlassNavBar.reservedHeight(context) + 16)),
       ]),
     );

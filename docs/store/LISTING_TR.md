@@ -32,15 +32,23 @@ AİLE
 • İnternet yokken son açtığın rehberleri okumaya devam et.
 
 GİZLİLİK
-• Reklam yok, takip yok. "Sadece ben" içeriklerini yuva sahibi dahil kimse göremez.
+• Takip yok; az sayıdaki reklam sana göre kişiselleştirilmez. "Sadece ben" içeriklerini yuva sahibi dahil kimse göremez.
 • Verilerini istediğin an dışa aktar ya da hesabını uygulama içinden sil.
 
+EMUYUVA AİLE (isteğe bağlı abonelik)
+• Yuvadaki herkes için reklamsız kullanım.
+• Ayda 60 dakika sesle anlatma, 100 yapay zekâ rehber düzenleme, 500 aktif rehber.
+• Aylık ya da yıllık; ücret Apple hesabından alınır. Dönem bitmeden en az 24 saat önce iptal edilmezse otomatik yenilenir. Aboneliği App Store hesap ayarlarından yönetebilir ve iptal edebilirsin.
+
 EmuYuva bir parola yöneticisi veya tıbbi karar aracı değildir.
+
+Kullanım Koşulları (EULA): https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
+Gizlilik: https://halilcuneytturhan.github.io/EmuYuva/site/privacy.html
 
 ## Adresler
 - Gizlilik: https://halilcuneytturhan.github.io/EmuYuva/site/privacy.html
 - Koşullar: https://halilcuneytturhan.github.io/EmuYuva/site/terms.html
 - Destek: https://halilcuneytturhan.github.io/EmuYuva/site/support.html
 
-## Ekran görüntüleri (6.9", 1290x2796, saydamlıksız PNG)
+## Ekran görüntüleri (6.3", 1206x2622, saydamlıksız PNG)
 `docs/store/screenshots/` içinden, sırayla: `store_1_yuvam`, `store_2_is_ekle`, `store_3_rehberler`, `store_4_ailem`.

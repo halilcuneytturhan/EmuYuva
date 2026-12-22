@@ -12,6 +12,9 @@ String trFold(String s) {
 
 bool trContains(String haystack, String needle) => trFold(haystack).contains(trFold(needle.trim()));
 
+/// Türkçe büyük harf: "cihaz" → "CİHAZ" (Dart'ın toUpperCase'i "CIHAZ" yapar).
+String trUpper(String s) => s.replaceAll('i', 'İ').toUpperCase();
+
 const _months = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
 const _days = ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar'];
 

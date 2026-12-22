@@ -7,7 +7,9 @@ import 'package:drift/native.dart';
 import 'package:emuyuva/app/providers.dart';
 import 'package:emuyuva/app/router.dart';
 import 'package:emuyuva/app/theme.dart';
+import 'package:emuyuva/data/demo_repository.dart';
 import 'package:emuyuva/data/local_store.dart';
+import 'package:emuyuva/data/models.dart' show Household, Member, MemberRole;
 import 'package:emuyuva/features/auth/welcome_screen.dart';
 import 'package:emuyuva/features/splash/splash_screen.dart';
 import 'package:flutter/services.dart';
@@ -37,20 +39,35 @@ Future<void> _loadFonts() async {
   }
 }
 
+/// Mağaza görselleri gerçek yuvadaki görünümü gösterir: "örnek" bandı ve ekleri yok.
+class _StoreRepository extends DemoRepository {
+  @override
+  Future<List<Member>> members(String householdId) async =>
+      [for (final m in await super.members(householdId)) Member(userId: m.userId, name: m.userId == DemoRepository.me ? 'Deniz' : m.name.replaceAll(' (örnek)', ''), role: m.role)];
+  @override
+  Future<List<Household>> myHouseholds() async =>
+      const [Household(id: DemoRepository.householdId, name: 'Bizim Ev', timezone: 'Europe/Istanbul', ownerId: DemoRepository.me, myRole: MemberRole.owner)];
+}
+
 void main() {
   setUpAll(_loadFonts);
 
   Future<void> shot(WidgetTester tester, String name, Brightness b, String route, {bool store = false}) async {
-    // store: App Store 6.9" (1290x2796) boyutu
-    tester.view.physicalSize = store ? const Size(1290, 2796) : const Size(390 * 2, 844 * 2);
+    // store: App Store 6.3" (1206x2622) boyutu; çerçeveyi tool/store_screenshots.py ekler
+    tester.view.physicalSize = store ? const Size(1206, 2622) : const Size(390 * 2, 844 * 2);
     tester.view.devicePixelRatio = store ? 3 : 2;
+    if (store) tester.view.padding = const FakeViewPadding(top: 62 * 3, bottom: 34 * 3);
     addTearDown(tester.view.reset);
     final container = ProviderContainer(overrides: [
       localStoreProvider.overrideWithValue(LocalStore(NativeDatabase.memory())),
       connectivityProvider.overrideWith((ref) => Stream.value(true)),
+      if (store) ...[
+        appModeProvider.overrideWithValue(AppMode.real),
+        repoProvider.overrideWithValue(_StoreRepository()),
+      ],
     ]);
     addTearDown(container.dispose);
-    container.read(demoModeProvider.notifier).set(true);
+    if (!store) container.read(demoModeProvider.notifier).set(true);
     final router = container.read(routerProvider);
     await tester.pumpWidget(UncontrolledProviderScope(
       container: container,

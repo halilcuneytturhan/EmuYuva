@@ -22,8 +22,12 @@ Paylaşım ve görünürlük
 • "Sadece ben" içerikleri yuva sahibi ve yöneticiler dahil kimse göremez.
 • İçerikler reklam amacıyla kullanılmaz veya satılmaz.
 
+Reklamlar
+• Uygulamada Google AdMob reklamları gösterilir. Reklamlar kişiselleştirilmeden istenir; takip izni istenmez ve yuva içeriğin reklam için Google'a gönderilmez. Google, reklamı göstermek ve ölçmek için IP adresinden yaklaşık konum, cihaz tanımlayıcısı, reklam etkileşimi ve teknik performans verisi işleyebilir.
+• Avrupa Birliği ve İngiltere'de reklamdan önce izin sorulur; tercihini Ayarlar'dan değiştirebilirsin.
+
 Hizmet sağlayıcılar
-• Barındırma ve veritabanı: Supabase (sunucular İrlanda'da, Avrupa Birliği). Bildirim: Firebase Cloud Messaging. Abonelik: RevenueCat. Yapay zekâ ve ses kaydını metne dönüştürme: Google (Gemini API).
+• Barındırma ve veritabanı: Supabase (sunucular İrlanda'da, Avrupa Birliği). Bildirim: Firebase Cloud Messaging. Abonelik: RevenueCat. Yapay zekâ ve ses kaydını metne dönüştürme: Google (Gemini API). Reklam: Google AdMob.
 
 Saklama ve silme
 • Silinen rehberler 30 gün çöp kutusunda tutulur, sonra kalıcı olarak silinir.

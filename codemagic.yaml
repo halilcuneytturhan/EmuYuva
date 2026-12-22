@@ -32,10 +32,28 @@ workflows:
       flutter: 3.50.1
       xcode: latest
       cocoapods: default
+      groups:
+        - emuyuva_yayin
       ios_signing:
         distribution_type: app_store
         bundle_identifier: com.emuyuva.app
     scripts:
+      - name: Yayın ayarları
+        script: |
+          # Kimlikler Codemagic "emuyuva_yayin" grubunda (EmuAstro ile aynı düzen).
+          case "$REVENUECAT_IOS_KEY" in
+            appl_*) ;;
+            *) echo "REVENUECAT_IOS_KEY eksik ya da hatalı (appl_ ile başlamalı, sk_ değil)"; exit 1 ;;
+          esac
+          for v in ADMOB_APP_ID_IOS ADMOB_BANNER_IOS; do
+            val=$(eval echo "\$$v")
+            case "$val" in
+              ca-app-pub-3940256099942544*) echo "$v Google TEST kimliği; gerçek kimliği gir"; exit 1 ;;
+              ca-app-pub-*) ;;
+              *) echo "$v eksik ya da hatalı (ca-app-pub- ile başlamalı)"; exit 1 ;;
+            esac
+          done
+          /usr/libexec/PlistBuddy -c "Set :GADApplicationIdentifier $ADMOB_APP_ID_IOS" ios/Runner/Info.plist
       - *prepare
       - name: İmzalama profillerini uygula
         script: xcode-project use-profiles
@@ -46,6 +64,8 @@ workflows:
             --build-number=$((BUILD_NUMBER + 100)) \
             --obfuscate --split-debug-info=build/symbols \
             --dart-define-from-file=config/app_config.json \
+            --dart-define=REVENUECAT_APPLE_KEY=$REVENUECAT_IOS_KEY \
+            --dart-define=ADMOB_BANNER_IOS=$ADMOB_BANNER_IOS \
             --export-options-plist=/Users/builder/export_options.plist
     artifacts:
       - build/ios/ipa/*.ipa

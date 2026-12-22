@@ -28,7 +28,7 @@ class AppError implements Exception {
     'not_found': 'Bu içerik artık yok ya da erişimin kaldırılmış.',
     'version_conflict': 'Bu rehber sen düzenlerken başka biri tarafından değiştirildi.',
     'invite_invalid': 'Davet kodu geçersiz, süresi dolmuş ya da kullanım sınırına ulaşmış.',
-    'limit_members': 'Bu yuva üye sınırına ulaştı. Daha fazla üye için EmuYuva Aile gerekir.',
+    'limit_members': 'Bu yuva üye sınırına ulaştı.',
     'limit_guides': 'Aktif rehber sınırına ulaştın. Arşivleyebilir ya da EmuYuva Aile\'ye geçebilirsin.',
     'limit_households': 'Oluşturabileceğin yuva sayısına ulaştın.',
     'handover_pending': 'Bu iş için zaten bekleyen bir devir isteği var.',

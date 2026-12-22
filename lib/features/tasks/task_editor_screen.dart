@@ -333,6 +333,6 @@ class SectionLabelInline extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(top: 20, bottom: 10),
-    child: Semantics(header: true, child: Text(text.toUpperCase(), style: context.t.labelMedium)),
+    child: Semantics(header: true, child: Text(trUpper(text), style: context.t.labelMedium)),
   );
 }

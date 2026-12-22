@@ -11,6 +11,8 @@ class AppConfig {
   static const firebaseSenderId = String.fromEnvironment('FIREBASE_SENDER_ID');
   static const firebaseAndroidAppId = String.fromEnvironment('FIREBASE_ANDROID_APP_ID');
   static const firebaseIosAppId = String.fromEnvironment('FIREBASE_IOS_APP_ID');
+  static const admobBannerIos = String.fromEnvironment('ADMOB_BANNER_IOS');
+  static const admobBannerAndroid = String.fromEnvironment('ADMOB_BANNER_ANDROID');
   static const supportEmail = String.fromEnvironment('SUPPORT_EMAIL');
   static const privacyUrl = String.fromEnvironment('PRIVACY_URL');
   static const termsUrl = String.fromEnvironment('TERMS_URL');

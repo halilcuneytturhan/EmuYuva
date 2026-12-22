@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../app/theme.dart';
 import 'errors.dart';
+import 'turkish.dart';
 
 const kSide = 20.0;
 
@@ -19,7 +20,7 @@ class SectionLabel extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(kSide, 22, kSide, 10),
         child: Row(children: [
           Expanded(
-            child: Semantics(header: true, child: Text(text.toUpperCase(), style: context.t.labelMedium)),
+            child: Semantics(header: true, child: Text(trUpper(text), style: context.t.labelMedium)),
           ),
           ?trailing,
         ]),
@@ -271,7 +272,7 @@ class Avatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final letter = name.trim().isEmpty ? '?' : name.trim().characters.first.toUpperCase();
+    final letter = name.trim().isEmpty ? '?' : trUpper(name.trim().characters.first);
     return ExcludeSemantics(
       child: Container(
         width: size, height: size,

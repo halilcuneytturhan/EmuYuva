@@ -57,7 +57,17 @@ THIRD-PARTY SERVICES
   API) and explains what is sent; if the user declines, no audio is recorded and the user
   writes the guide manually (guideline 5.1.2(i)). The audio file is deleted from our server
   after transcription. The user reviews and edits the draft before anything is saved.
-- No advertising, no analytics, no tracking. No in-app purchases in this version.
+- Google AdMob: one banner at the end of the Home, Tasks, Guides and Family lists. Ads are always requested as
+  NON-personalized, so the app does not request App Tracking Transparency and does not access the
+  IDFA. No ads appear in the sample home. Household content is never sent to the ad network.
+- No analytics, no tracking.
+- RevenueCat: validates the subscription. We never see payment details.
+
+IN-APP PURCHASE
+Auto-renewable subscription "EmuYuva Aile" (monthly / yearly). Where: Settings (top right on
+Yuvam) > "Abonelik". It removes ads for the whole household and raises the monthly limits (voice
+minutes, AI drafts, number of guides). Restore: "Satın alımları geri yükle" on the same screen.
+The app is fully usable for free; no account registration is required to subscribe.
 
 PERMISSIONS
 Microphone: requested only when the user taps record in "Sesle anlat". Camera and photos:
@@ -71,8 +81,8 @@ None. The app does not give medical, legal or financial advice.
 ```
 
 ## Kullanıcıya not (Türkçe özet)
-- Abonelik (RevenueCat) bu sürümde yapılandırılmadığı için abonelik ekranı görünmez; nota
-  "No in-app purchases" yazıldı. RevenueCat açılırsa bu satır ve App Privacy güncellenir.
+- Abonelik 1.0'da açık. İki abonelik ürünü ilk sürümle birlikte incelemeye eklenmeli (sürüm
+  sayfası > In-App Purchases and Subscriptions); yoksa inceleme ekibi fiyatları göremez.
 - Firebase yoksa bildirim izni istenmez; nottaki "optional" ifadesi doğru kalır.
 - Menü adları ve düğme konumları gönderimden önce TestFlight sürümünde tek tek kontrol edilmeli
   (doğrulanmalı).

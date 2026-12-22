@@ -42,7 +42,7 @@ class TaskDetailScreen extends ConsumerWidget {
           }
 
           return ListView(padding: const EdgeInsets.fromLTRB(kSide, 0, kSide, 40), children: [
-            Text(statusText.toUpperCase(), style: context.t.labelSmall),
+            Text(trUpper(statusText), style: context.t.labelSmall),
             const SizedBox(height: 4),
             Text(t.series.title, style: context.t.headlineMedium),
             if (t.series.description.isNotEmpty) ...[const SizedBox(height: 10), Text(t.series.description, style: context.t.bodyLarge)],

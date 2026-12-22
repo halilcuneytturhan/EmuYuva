@@ -41,8 +41,9 @@ workflows:
         script: xcode-project use-profiles
       - name: IPA oluştur
         script: |
+          # Codemagic sayacı sıfırlanabiliyor; App Store Connect'te 5 zaten yüklü (409), 100 ekle.
           flutter build ipa --release \
-            --build-number=$BUILD_NUMBER \
+            --build-number=$((BUILD_NUMBER + 100)) \
             --obfuscate --split-debug-info=build/symbols \
             --dart-define-from-file=config/app_config.json \
             --export-options-plist=/Users/builder/export_options.plist

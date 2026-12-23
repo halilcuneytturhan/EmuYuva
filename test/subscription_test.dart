@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:drift/native.dart';
 import 'package:emuyuva/app/providers.dart';
 import 'package:emuyuva/app/theme.dart';
+import 'package:emuyuva/core/errors.dart';
 import 'package:emuyuva/data/demo_repository.dart';
 import 'package:emuyuva/data/local_store.dart';
 import 'package:emuyuva/features/settings/settings_screens.dart';
@@ -31,6 +32,12 @@ class _Store extends PurchaseService {
     bought.add(p.storeProduct.identifier);
     return false;
   }
+}
+
+/// Gerçek [PurchaseService.buy]; yalnız RevenueCat kurulumu atlanır.
+class _RealStore extends PurchaseService {
+  @override
+  Future<void> ensure(String userId) async {}
 }
 
 void main() {
@@ -85,6 +92,33 @@ void main() {
     await tester.tap(find.text('Devam et'));
     await tester.pumpAndSettle();
   }
+
+  group('mağaza hatası', () {
+    const channel = MethodChannel('purchases_flutter');
+    const package = Package(r'$rc_monthly', PackageType.monthly, StoreProduct('m', '', '', 49.99, '₺49,99', 'TRY'), PresentedOfferingContext('default', null, null));
+
+    void fail(PurchasesErrorCode code) {
+      final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(channel, (_) async => throw PlatformException(code: '${code.index}', message: 'x'));
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    }
+
+    setUp(TestWidgetsFlutterBinding.ensureInitialized);
+
+    test('vazgeçmek hata sayılmaz', () async {
+      fail(PurchasesErrorCode.purchaseCancelledError);
+      expect(await _RealStore().buy('u', package), isFalse);
+    });
+
+    test('nedeni ve kodu söyler', () async {
+      fail(PurchasesErrorCode.storeProblemError);
+      await expectLater(_RealStore().buy('u', package),
+          throwsA(isA<AppError>().having((e) => e.message, 'mesaj', 'Satın alma tamamlanamadı. Biraz sonra tekrar dene. (RC2)')));
+      fail(PurchasesErrorCode.productAlreadyPurchasedError);
+      await expectLater(_RealStore().buy('u', package), throwsA(isA<AppError>().having((e) => e.code, 'kod', 'purchase_already_owned')));
+      await expectLater(_RealStore().restore('u'), throwsA(isA<AppError>().having((e) => e.detail, 'detay', 'RC6')));
+    });
+  });
 
   testWidgets('yıllık seçili açılır, aylığa geçince aylık satın alınır', (tester) async {
     final store = await pump(tester);

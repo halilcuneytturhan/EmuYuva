@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:purchases_flutter/purchases_flutter.dart';
 
@@ -37,20 +38,45 @@ class PurchaseService {
     return offerings.current?.availablePackages.where((p) => p.packageType == PackageType.monthly || p.packageType == PackageType.annual).toList() ?? const [];
   }
 
+  /// true: abonelik açıldı; false: kullanıcı mağaza penceresinde vazgeçti.
   Future<bool> buy(String userId, Package p) async {
     await ensure(userId);
+    final PurchaseResult result;
     try {
-      final result = await Purchases.purchase(PurchaseParams.package(p));
-      return result.customerInfo.entitlements.active.containsKey(AppConfig.revenueCatEntitlement);
-    } on PurchasesError catch (e) {
-      if (e.code == PurchasesErrorCode.purchaseCancelledError) return false;
-      rethrow;
+      result = await Purchases.purchase(PurchaseParams.package(p));
+    } on PlatformException catch (e) {
+      if (PurchasesErrorHelper.getErrorCode(e) == PurchasesErrorCode.purchaseCancelledError) return false;
+      throw _storeError(e);
     }
+    if (!result.customerInfo.entitlements.active.containsKey(AppConfig.revenueCatEntitlement)) {
+      throw const AppError('purchase_unverified');
+    }
+    return true;
+  }
+
+  /// Mağaza hatası; kod (RC2 gibi) destek için mesajın sonunda görünür.
+  static AppError _storeError(PlatformException e) {
+    final code = PurchasesErrorHelper.getErrorCode(e);
+    return AppError(switch (code) {
+      PurchasesErrorCode.paymentPendingError => 'purchase_pending',
+      PurchasesErrorCode.productAlreadyPurchasedError ||
+      PurchasesErrorCode.receiptAlreadyInUseError ||
+      PurchasesErrorCode.receiptInUseByOtherSubscriberError => 'purchase_already_owned',
+      PurchasesErrorCode.purchaseNotAllowedError => 'purchase_not_allowed',
+      PurchasesErrorCode.networkError || PurchasesErrorCode.offlineConnectionError => 'purchase_network',
+      _ => 'purchase_failed',
+    }, 'RC${code.index}');
   }
 
   Future<bool> restore(String userId) async {
     await ensure(userId);
-    final info = await Purchases.restorePurchases();
+    final CustomerInfo info;
+    try {
+      info = await Purchases.restorePurchases();
+    } on PlatformException catch (e) {
+      if (PurchasesErrorHelper.getErrorCode(e) == PurchasesErrorCode.purchaseCancelledError) return false;
+      throw _storeError(e);
+    }
     return info.entitlements.active.containsKey(AppConfig.revenueCatEntitlement);
   }
 

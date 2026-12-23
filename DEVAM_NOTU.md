@@ -1,4 +1,4 @@
-# EmuYuva: Devam Notu (son güncelleme: 2026-12-22)
+# EmuYuva: Devam Notu (son güncelleme: 2026-12-23)
 
 Başka bir hesap ya da yeni bir sohbet buradan devam etsin diye yazıldı. **Önce bu dosyayı oku.**
 Kodun yapısı için `README.md`, mağaza metinleri için `docs/store/`.
@@ -6,8 +6,8 @@ Kodun yapısı için `README.md`, mağaza metinleri için `docs/store/`.
 ## 1. Kısa özet
 - EmuYuva: ailelerin ev işlerini ve ev rehberlerini paylaştığı Flutter uygulaması. Paket kimliği `com.emuyuva.app`.
 - **Hedef: 1.0'ı App Store'da yayınlamak.** Reklam ve abonelik 1.0'ın içinde, açık olacak (kullanıcı kararı, 22 Aralık). 1.1'e ertelemeyi önerme.
-- **Şu an:** TestFlight'ta **1.0.0 (105)** var (`c07a42b`) ve App Store Connect'te 105 seçili. Uygulama incelemeye **gönderilmedi**; 105 de gönderilmez, yerine Apple ile kaydet'li yeni build alınacak.
-- **Kaldığımız yer:** 105'te "Yuvanı kaydet" çalışmadı: Supabase'de SMTP kapalı, sınır saatte 2 e-posta. Kullanıcının kararıyla (23 Aralık) e-posta ve şifre kaldırıldı, yerine **Apple ile devam et** geldi (hesapsız yuvayı Apple hesabına bağlar; giriş de yalnız Apple). Sıradaki: Apple Developer'da Sign in with Apple ve profil yenileme, yeni build, telefonda deneme, ekran kaydı.
+- **Şu an:** **1.0.0 (106)** (`8f4ba5d`, Apple ile giriş) TestFlight'ta ve App Store Connect 1.0 sayfasında seçili (23 Aralık). Uygulama incelemeye **gönderilmedi**.
+- **Kaldığımız yer:** 105'te "Yuvanı kaydet" çalışmadı: Supabase'de SMTP kapalı, sınır saatte 2 e-posta. Kullanıcının kararıyla (23 Aralık) e-posta ve şifre kaldırıldı, yerine **Apple ile devam et** geldi (hesapsız yuvayı Apple hesabına bağlar; giriş de yalnız Apple). Sıradaki: 106'yı telefonda deneme, ekran kaydı, gönderim.
 
 ## 2. Çalışma kuralları
 - Kullanıcıyla **Türkçe** konuş. Panel işlerini ekran ekran, tek tek anlat; ne yazacağını ve hangi düğmeye basacağını söyle.
@@ -42,7 +42,7 @@ Kodun yapısı için `README.md`, mağaza metinleri için `docs/store/`.
 - Proje EmuYuva, uygulama "EmuYuva iOS", entitlement `family`, offering `default` (Monthly + Annual).
 - In-App Purchase anahtarı EmuFit ile ortak: `Desktop\Downloads\SubscriptionKey_RFBZNWG3DR.p8`.
 - Webhook "EmuYuva Supabase" aktif, test olayı **200** döndü.
-- Doğrulanmadı: uygulama sayfasında **Valid credentials** yazdığı. EmuFit'te satın alma bu yüzden çalışmamıştı.
+- **Valid credentials** görüldü (23 Aralık). **AÇIK SORUN:** RevenueCat'te EmuYuva için hiç satın alma kaydı yok (104'teki dahil); 106'da kullanıcı satın alırken hata aldı, nedeni bilinmiyor. 107 mağaza hatasını nedeni ve koduyla (ör. RC2) gösterir; önce o koda bak.
 
 ### App Store Connect
 - Kullanıcı abonelikleri açtığını bildirdi: grup "EmuYuva Aile", `emuyuva_family_monthly`, `emuyuva_family_yearly`. Metinler `docs/store/ABONELIK_TR.md`. Türkiye fiyatı: **49,99 ₺ / 449,99 ₺** (22 Aralık'ta App Store Connect'te ikisi de doğrulandı). Grupta ikisi de Level 1 (içerik aynı; aylık ile yıllık arasında geçiş üst ya da alt paket sayılmaz).
@@ -69,14 +69,14 @@ Kodun yapısı için `README.md`, mağaza metinleri için `docs/store/`.
 - [x] 103'te abonelik ekranı fiyatlarla geldi; RevenueCat ürünleri okuyor.
 - [ ] Yeni simge ve yeni abonelik ekranı doğru görünüyor; Aylık/Yıllık düğmesi ve kart kaydırma çalışıyor.
 - [x] İki aboneliğin inceleme görseli yüklendi: `docs/store/screenshots/abonelik_inceleme.png` (uygulamanın ekranından testle üretildi, 449,99 ₺). İstenirse iPhone görüntüsüyle değiştirilir.
-- [x] (104, kullanıcı bildirdi) Aylık aboneliği al. Apple penceresinde Sandbox / ücret alınmaz yazısını gör; yoksa onaylama.
+- [ ] (104'te çalıştı denmişti ama RevenueCat'e düşmemiş) Aylık aboneliği al. Apple penceresinde Sandbox / ücret alınmaz yazısını gör; yoksa onaylama.
 - [ ] "EmuYuva Aile bu yuvada etkin" yazmalı, plan Aile ve 60 dk olmalı, reklam alanı kaybolmalı.
 - [ ] Geri yükleme: uygulamayı silip kur, yeni yuva aç, "Satın alımları geri yükle".
 - [ ] Reklam alanı (boş kalabilir; reklama tıklanmaz), örnek yuvadaki **Çık** düğmesi, bildirim izni, sesle anlatma ve Gemini izin penceresi, iş devri.
 
 **C. Sunucu ve hesap (kullanıcı)**
-- [ ] Apple Developer: `com.emuyuva.app` kimliğinde **Sign In with Apple** aç, App Store profilini yenile (aynı sertifika), Codemagic'e al. Yeni sertifika oluşturulmaz.
-- [ ] App Store Connect: "Sign-in required" kapat, yeni inceleme notunu ve açıklamayı yapıştır, yeni build'i seç. Demo hesap gerekmez.
+- [x] Apple Developer: Sign In with Apple açıldı, App Store profili aynı sertifikayla yenilendi (15 Aralık 2027). Codemagic'teki yeni profilin adı "EmuYuva App Store Apple", eskisi silindi (23 Aralık).
+- [x] App Store Connect: "Sign-in required" kapalı, yeni inceleme notu ve açıklama kayıtlı (23 Aralık). Demo hesap gerekmez.
 - [ ] Bilinen eksik: hesap silinince Apple jetonu iptal edilmiyor (revoke). EmuFit'te de böyle, orada "düşük risk" diye not edildi.
 - [ ] Gemini ücretli katman (öneri; ücretsizde Google içerikleri kullanabilir).
 
@@ -85,7 +85,7 @@ Kodun yapısı için `README.md`, mağaza metinleri için `docs/store/`.
 - [ ] App Review Information > Attachment'a yükle.
 
 **E. App Store Connect 1.0 sayfası** (22 Aralık'ta Chrome'dan dolduruldu)
-- [x] Build 104 seçili; açıklama, anahtar kelime, destek ve Marketing URL, dört görsel (`store_1..4`), İngilizce inceleme notu kayıtlı.
+- [x] Açıklama, anahtar kelime, destek ve Marketing URL, dört görsel (`store_1..4`), İngilizce inceleme notu kayıtlı.
 - [x] İletişim alanları dolu (kullanıcı girdi).
 - [x] Age Rating 4+ (Advertising Yes). Content Rights: üçüncü taraf içerik yok.
 - [x] Satış ülkesi: yalnız Türkiye (kullanıcının ayarı).

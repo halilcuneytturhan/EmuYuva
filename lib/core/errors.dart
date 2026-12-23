@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
-/// Kullanıcıya gösterilecek, teknik kod içermeyen hata.
+/// Kullanıcıya gösterilecek hata. [detail] yalnız mağaza hatalarında dolar (ör. RC2).
 class AppError implements Exception {
   const AppError(this.code, [this.detail]);
   final String code;
@@ -13,7 +13,10 @@ class AppError implements Exception {
   bool get isSessionExpired => code == 'session_expired';
   bool get isNotFound => code == 'not_found';
 
-  String get message => _messages[code] ?? 'Bir şeyler ters gitti. Lütfen tekrar dene.';
+  String get message {
+    final text = _messages[code] ?? 'Bir şeyler ters gitti. Lütfen tekrar dene.';
+    return detail == null ? text : '$text ($detail)';
+  }
 
   @override
   String toString() => 'AppError($code)';
@@ -48,6 +51,12 @@ class AppError implements Exception {
     'file_too_large': 'Dosya 15 MB\'tan büyük olamaz.',
     'file_type': 'Yalnızca fotoğraf (JPG, PNG, HEIC, WebP) ve PDF eklenebilir.',
     'purchases_not_configured': 'Satın alma henüz yapılandırılmadı.',
+    'purchase_unverified': 'Satın alma tamamlandı ama abonelik henüz görünmüyor. Birkaç dakika sonra "Satın alımları geri yükle"ye dokun.',
+    'purchase_pending': 'Satın alma onay bekliyor. Onaylanınca abonelik açılır.',
+    'purchase_already_owned': 'Bu abonelik zaten satın alınmış. "Satın alımları geri yükle"ye dokun.',
+    'purchase_not_allowed': 'Bu cihazda satın almaya izin verilmiyor. Ekran Süresi ayarlarını kontrol et.',
+    'purchase_network': 'Mağazaya bağlanılamadı. İnternetini kontrol edip tekrar dene.',
+    'purchase_failed': 'Satın alma tamamlanamadı. Biraz sonra tekrar dene.',
     'household_has_subscription': 'Bu yuvaya zaten başka bir üyenin aboneliği bağlı.',
     'no_entitlement': 'Aktif bir EmuYuva Aile aboneliği bulunamadı.',
     'demo': 'Örnek yuvada bu işlem yapılamaz.',

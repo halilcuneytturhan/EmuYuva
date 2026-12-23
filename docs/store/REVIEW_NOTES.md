@@ -10,16 +10,15 @@ Sunucu (sırayla; yapılmadan derleme gönderilmez, not metni bunlara güveniyor
       Yoksa devredilen iş karşıya geçmez, yanıtlanamayan istek olarak kalır.
 - [ ] `npx supabase functions deploy ai-guide`
 - [ ] Panel > Authentication > Sign In / Providers > "Allow anonymous sign-ins" açık.
-- [ ] Panel > Authentication > SMTP: kendi posta sunucun. Varsayılan posta saatlik çok sınırlıdır; kayıt ve "Yuvanı kaydet" e-postaları gitmez.
+- [ ] Panel > Authentication > Sign In / Providers: "Allow manual linking" açık, Apple açık (Client IDs: `com.emuyuva.app`).
 
 App Store Connect:
-- [ ] Demo hesap: canlı projede açılır, e-postası doğrulanır, içinde bir yuva, 2 rehber ve 2 iş olur.
-      E-posta ve şifre **yalnız** App Store Connect'teki Sign-in alanına yazılır; bu dosyaya yazılmaz.
+- [ ] Sign-in required kapalı: e-posta ve şifreyle giriş yok, inceleme hesapsız ya da kendi Apple hesabıyla yapılır.
 - [ ] Ekran kaydı: gerçek iPhone'dan, uygulama silinip yeniden yüklenerek, açılıştan başlayarak.
       Silmeden önce uygulamada **Oturumu kapat** (oturum Anahtar Zinciri'nde kalır, silmek yetmez).
       Sıra: Başla (ad yaz) → iş ekle ve tamamla → rehber yaz → Ailem > Davet et → Abonelik, satın alma,
-      geri yükleme → **bu deneme hesabını** sil; sonra demo hesapla giriş → Sesle anlat (izin penceresi
-      görünsün) → ikinci üye varsa işi devret → Oturumu kapat. Demo hesap SİLİNMEZ. Sessiz, 720p yeterli.
+      geri yükleme → Yuvanı kaydet > Apple ile devam et → Sesle anlat (izin penceresi görünsün) →
+      Oturumu kapat → Giriş yap (Apple; aynı yuva gelir) → Hesabı sil. Sessiz, 720p yeterli.
       App Review Information → Attachment'a yüklenir.
 - [ ] İletişim bilgileri: ad, telefon (+90 biçiminde), e-posta. Ev adresi yazılmaz.
 
@@ -37,10 +36,10 @@ that person is away. The app is in Turkish. It is not a medical, financial or pa
 HOW TO REVIEW
 Option 1 - no account: on the first screen tap "Örnek yuvayı keşfet" (Explore sample home).
 All main screens open with separate sample data; nothing is sent to our server.
-An account is not required: "Başla" (Start) only asks for a display name. E-mail can be added
-later in Settings > "Yuvanı kaydet". Voice guides need a saved account.
-Option 2 - demo account (credentials in the Sign-in section): the account already has a
-home ("Yuva") with guides and tasks.
+Option 2 - your own home: "Başla" (Start) only asks for a display name; no account is required.
+To keep the home on another iPhone, the user can link it to Sign in with Apple in Settings >
+"Yuvanı kaydet" > "Apple ile devam et". This is optional and is the only sign-in method, so
+there is no user name or password to provide. Voice guides appear after this step.
 
 Main features and where to find them (bottom tabs, left to right):
 1. Yuvam (Home): today's and upcoming tasks.

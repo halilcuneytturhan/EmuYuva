@@ -4,7 +4,7 @@ Takip (tracking): **Hayır**. Reklam: **Var** (Google AdMob, kişiselleştirilme
 
 | Veri türü | Toplanıyor | Kullanıcıya bağlı | Amaç |
 |---|---|---|---|
-| E-posta adresi | Evet (hesap kaydedilirse) | Evet | Uygulama işlevi (hesap) |
+| E-posta adresi | Evet (yuva Apple ile kaydedilirse; Apple'ın gizli adresi olabilir) | Evet | Uygulama işlevi (hesap) |
 | Ad | Evet | Evet | Uygulama işlevi (aile içinde görünen ad) |
 | Kullanıcı kimliği | Evet | Evet | Uygulama işlevi |
 | Diğer kullanıcı içeriği (rehberler, işler) | Evet | Evet | Uygulama işlevi |

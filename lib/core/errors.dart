@@ -42,14 +42,9 @@ class AppError implements Exception {
     'ai_not_configured': 'Yapay zekâ servisi henüz yapılandırılmadı. Yazarak devam edebilirsin.',
     'transcription_not_configured': 'Sesten metne servisi henüz yapılandırılmadı. Yazarak devam edebilirsin.',
     'ai_failed': 'Taslak oluşturulamadı. Hakkın iade edildi; tekrar deneyebilir ya da yazarak devam edebilirsin.',
-    'invalid_credentials': 'E-posta ya da şifre hatalı.',
-    'email_not_confirmed': 'E-posta adresini henüz doğrulamadın. Gelen kutunu kontrol et.',
-    'weak_password': 'Şifre en az 8 karakter olmalı.',
-    'email_exists': 'Bu e-posta ile zaten bir hesap var. Başka bir adres yaz.',
-    'over_email_send_rate_limit': 'Çok sık e-posta istendi. Biraz bekleyip tekrar dene.',
+    'apple_failed': 'Apple ile bağlantı kurulamadı. Tekrar dene.',
     'over_request_rate_limit': 'Çok fazla deneme yapıldı. Biraz bekleyip tekrar dene.',
     'account_required': 'Bu özellik için önce Ayarlar\'dan yuvanı kaydet.',
-    'user_exists': 'Bu e-posta ile zaten bir hesap var.',
     'file_too_large': 'Dosya 15 MB\'tan büyük olamaz.',
     'file_type': 'Yalnızca fotoğraf (JPG, PNG, HEIC, WebP) ve PDF eklenebilir.',
     'purchases_not_configured': 'Satın alma henüz yapılandırılmadı.',
@@ -69,9 +64,6 @@ class AppError implements Exception {
     if (text.contains('JWT expired') || text.contains('refresh_token_not_found') || text.contains('Invalid Refresh Token')) {
       return const AppError('session_expired');
     }
-    if (text.contains('Invalid login credentials')) return const AppError('invalid_credentials');
-    if (text.contains('Email not confirmed')) return const AppError('email_not_confirmed');
-    if (text.contains('already registered')) return const AppError('user_exists');
     for (final code in _messages.keys) {
       if (text.contains(code)) return AppError(code);
     }

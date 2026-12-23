@@ -16,7 +16,8 @@ class _World {
   AppMode mode = AppMode.signedOut;
   AccountInfo? account;
   bool guestDisabled = false, failCreate = false, limit = false, stale = false;
-  final names = <String>[], created = <String>[];
+  bool cancel = false, appleUsed = false, appleNew = false;
+  final names = <String>[], created = <String>[], log = <String>[];
 }
 
 class _Service extends AccountService {
@@ -28,15 +29,28 @@ class _Service extends AccountService {
     w
       ..names.add(name)
       ..mode = AppMode.real
-      ..account = (guest: true, needsPassword: false, email: null, pendingEmail: null);
+      ..account = (guest: true, email: null);
   }
 
   @override
-  Future<void> addEmail(String email) async => w.account = (guest: true, needsPassword: false, email: null, pendingEmail: email);
+  Future<AppleToken?> appleToken() async => w.cancel ? null : (idToken: 'jeton', nonce: 'n');
   @override
-  Future<void> refresh() async => w.account = (guest: false, needsPassword: true, email: w.account!.pendingEmail, pendingEmail: null);
+  Future<void> linkApple(AppleToken t) async {
+    if (w.appleUsed) throw const AppleAlreadyUsed();
+    w.account = (guest: false, email: 'z@example.com');
+  }
+
   @override
-  Future<void> setPassword(String password) async => w.account = (guest: false, needsPassword: false, email: w.account!.email, pendingEmail: null);
+  Future<bool> signInWithApple(AppleToken t) async {
+    w
+      ..log.add('giriş')
+      ..mode = AppMode.real
+      ..account = (guest: false, email: 'z@example.com');
+    return w.appleNew;
+  }
+
+  @override
+  Future<void> setName(String name) async => w.names.add(name);
 }
 
 class _Repo extends DemoRepository {
@@ -70,6 +84,8 @@ void main() {
       accountProvider.overrideWith((ref) => w.account),
       accountServiceProvider.overrideWithValue(_Service(w)),
       repoProvider.overrideWithValue(repo),
+      appleSupportedProvider.overrideWithValue(true),
+      clearDeviceDataProvider.overrideWithValue(() async => w.log.add('temizlik')),
     ]);
     addTearDown(c.dispose);
     await tester.pumpWidget(UncontrolledProviderScope(
@@ -148,19 +164,19 @@ void main() {
   testWidgets('kurulum ekranından çıkarken hesapsız kullanıcı uyarılır', (tester) async {
     final w = _World()
       ..mode = AppMode.real
-      ..account = (guest: true, needsPassword: false, email: null, pendingEmail: null);
+      ..account = (guest: true, email: null);
     await pump(tester, w);
     await tester.tap(find.text('Çıkış yap'));
     await tester.pumpAndSettle();
     expect(find.text('Yuvan kaybolacak'), findsOneWidget);
   });
 
-  testWidgets('sunucuda kapalıysa e-postayla kayıt ekranına geçer', (tester) async {
+  testWidgets('sunucuda kapalıysa Apple ile hesap ekranına geçer', (tester) async {
     final c = await pump(tester, _World()..guestDisabled = true);
     c.read(routerProvider).push('/start');
     await tester.pumpAndSettle();
     await start(tester);
-    expect(find.text('Hesap oluştur'), findsWidgets);
+    expect(find.text('Hesabını aç'), findsOneWidget);
   });
 
   testWidgets('davetle katılım hesapsız çalışır', (tester) async {
@@ -175,38 +191,88 @@ void main() {
     expect(find.text('Dede Evi'), findsOneWidget);
   });
 
-  testWidgets('yuvayı kaydet: e-posta, doğrulama, şifre', (tester) async {
-    final w = _World()
-      ..mode = AppMode.real
-      ..created.add('Bizim Ev')
-      ..account = (guest: true, needsPassword: false, email: null, pendingEmail: null);
+  _World guest() => _World()
+    ..mode = AppMode.real
+    ..created.add('Bizim Ev')
+    ..account = (guest: true, email: null);
+
+  Future<void> tapApple(WidgetTester tester) async {
+    await tester.tap(find.text('Apple ile devam et'));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('yuvayı Apple ile kaydet: tek dokunuş, yuva yerinde kalır', (tester) async {
+    final w = guest();
     final c = await pump(tester, w);
     c.read(routerProvider).push('/settings/save-account');
     await tester.pumpAndSettle();
-    Future<void> next(String button) async {
-      await tester.tap(find.text(button));
-      await tester.pumpAndSettle();
-      c.invalidate(accountProvider);
-      await tester.pumpAndSettle();
+    await tapApple(tester);
+    expect(w.account!.guest, isFalse);
+    expect(w.log, isEmpty);
+    expect(find.textContaining('Yuvan kaydedildi'), findsOneWidget);
+  });
+
+  testWidgets('Apple penceresinden vazgeçilirse hiçbir şey değişmez', (tester) async {
+    final w = guest()..cancel = true;
+    final c = await pump(tester, w);
+    c.read(routerProvider).push('/settings/save-account');
+    await tester.pumpAndSettle();
+    await tapApple(tester);
+    expect(w.account!.guest, isTrue);
+    expect(find.text('Yuvanı kaydet'), findsOneWidget);
+  });
+
+  testWidgets('Apple hesabı kayıtlıysa önce sorulur, sonra o hesaba geçilir', (tester) async {
+    final w = guest()..appleUsed = true;
+    final c = await pump(tester, w);
+    c.read(routerProvider).push('/settings/save-account');
+    await tester.pumpAndSettle();
+    // Pencere açıkken arkadaki bekleme simgesi döner; ekran durulmaz.
+    Future<void> openDialog() async {
+      await tester.tap(find.text('Apple ile devam et'));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
     }
 
-    await tester.enterText(find.byType(TextFormField), 'z@example.com');
-    await next('Bağlantı gönder');
-    expect(find.textContaining('z@example.com adresine'), findsOneWidget);
-    await next('Dokundum, devam et');
-    await tester.enterText(find.byType(TextFormField), 'kisa');
-    await next('Kaydet');
-    expect(w.account!.needsPassword, isTrue);
-    await tester.enterText(find.byType(TextFormField), 'uzunparola');
-    await next('Kaydet');
-    expect(w.account, (guest: false, needsPassword: false, email: 'z@example.com', pendingEmail: null));
+    await openDialog();
+    await tester.tap(find.text('Vazgeç'));
+    await tester.pumpAndSettle();
+    expect(w.log, isEmpty);
+    expect(w.account!.guest, isTrue);
+    await openDialog();
+    await tester.tap(find.text('O hesaba geç'));
+    await tester.pumpAndSettle();
+    expect(w.log, ['temizlik', 'giriş']);
+    expect(find.text('Yuvam'), findsWidgets);
+  });
+
+  testWidgets('Apple ile giriş: kayıtlı yuva açılır', (tester) async {
+    final w = _World()..created.add('Bizim Ev');
+    final c = await pump(tester, w);
+    c.read(routerProvider).push('/auth');
+    await tester.pumpAndSettle();
+    await tapApple(tester);
+    expect(find.text('Yuvam'), findsWidgets);
+  });
+
+  testWidgets('Apple hesabında yuva yoksa ad sorulur ve yuva açılır', (tester) async {
+    final w = _World()..appleNew = true;
+    final c = await pump(tester, w);
+    c.read(routerProvider).push('/auth');
+    await tester.pumpAndSettle();
+    await tapApple(tester);
+    expect(find.text('Adın ne?'), findsOneWidget);
+    await start(tester);
+    expect(w.names, ['Zeynep']);
+    expect(w.created, ['Bizim Ev']);
+    expect(find.text('Yuvam'), findsWidgets);
   });
 
   testWidgets('hesapsız çıkışta yuvanın kaybolacağı söylenir', (tester) async {
     final w = _World()
       ..mode = AppMode.real
       ..created.add('Bizim Ev')
-      ..account = (guest: true, needsPassword: false, email: null, pendingEmail: null);
+      ..account = (guest: true, email: null);
     final c = await pump(tester, w);
     c.read(routerProvider).push('/settings');
     await tester.pumpAndSettle();
@@ -220,7 +286,7 @@ void main() {
     expect(find.text('Profil ve ayarlar'), findsOneWidget);
   });
 
-  for (final route in ['/start', '/join']) {
+  for (final route in ['/start', '/join', '/auth']) {
     testWidgets('$route küçük ekranda, büyük yazıda taşmaz', (tester) async {
       final c = await pump(tester, _World(), size: const Size(320, 568), scale: 2);
       c.read(routerProvider).go(route);

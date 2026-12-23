@@ -24,5 +24,4 @@ class AppConfig {
   static bool get hasPurchases => revenueCatAppleKey.isNotEmpty || revenueCatGoogleKey.isNotEmpty;
   static const appleEula = 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/';
   static bool get hasFirebase => firebaseApiKey.isNotEmpty && firebaseProjectId.isNotEmpty;
-  static const authRedirect = 'emuyuva://auth-callback';
 }

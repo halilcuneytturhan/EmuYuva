@@ -27,7 +27,7 @@ REHBERLER
 
 AİLE
 • Davet koduyla aileni ekle; katılmak için de üyelik gerekmez.
-• Yuvanı e-postanla kaydet, başka telefondan da gir.
+• Yuvanı Apple hesabınla kaydet, başka iPhone'dan da gir.
 • Birden fazla yuvaya üye ol (kendi evin, anne babanın evi).
 • İnternet yokken son açtığın rehberleri okumaya devam et.
 

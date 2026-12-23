@@ -6,8 +6,8 @@ Kodun yapısı için `README.md`, mağaza metinleri için `docs/store/`.
 ## 1. Kısa özet
 - EmuYuva: ailelerin ev işlerini ve ev rehberlerini paylaştığı Flutter uygulaması. Paket kimliği `com.emuyuva.app`.
 - **Hedef: 1.0'ı App Store'da yayınlamak.** Reklam ve abonelik 1.0'ın içinde, açık olacak (kullanıcı kararı, 22 Aralık). 1.1'e ertelemeyi önerme.
-- **Şu an:** TestFlight'ta **1.0.0 (104)** var ve `main`'deki son uygulama kodunun aynısı (`5ebf0cc`; yeni simge ve EmuFit tarzı abonelik ekranı içinde). İncelemeye henüz **gönderilmedi**.
-- **Kaldığımız yer:** Kullanıcı 104'te satın almanın çalıştığını bildirdi (23 Aralık). 104 gönderilmez: yasal metinlerin başında "Taslak metindir" kutusu vardı. Kutu kaldırıldı, yapay zekâ izni çıkışta ve hesap silinince sıfırlanıyor, iPhone'da hesap silme ekranında Google Play yazmıyor. Sıradaki: yeni build (105), App Store Connect'te 105'i seçmek, 105'te ekran kaydı.
+- **Şu an:** TestFlight'ta **1.0.0 (105)** var (`c07a42b`) ve App Store Connect'te 105 seçili. Uygulama incelemeye **gönderilmedi**; 105 de gönderilmez, yerine Apple ile kaydet'li yeni build alınacak.
+- **Kaldığımız yer:** 105'te "Yuvanı kaydet" çalışmadı: Supabase'de SMTP kapalı, sınır saatte 2 e-posta. Kullanıcının kararıyla (23 Aralık) e-posta ve şifre kaldırıldı, yerine **Apple ile devam et** geldi (hesapsız yuvayı Apple hesabına bağlar; giriş de yalnız Apple). Sıradaki: Apple Developer'da Sign in with Apple ve profil yenileme, yeni build, telefonda deneme, ekran kaydı.
 
 ## 2. Çalışma kuralları
 - Kullanıcıyla **Türkçe** konuş. Panel işlerini ekran ekran, tek tek anlat; ne yazacağını ve hangi düğmeye basacağını söyle.
@@ -75,8 +75,9 @@ Kodun yapısı için `README.md`, mağaza metinleri için `docs/store/`.
 - [ ] Reklam alanı (boş kalabilir; reklama tıklanmaz), örnek yuvadaki **Çık** düğmesi, bildirim izni, sesle anlatma ve Gemini izin penceresi, iş devri.
 
 **C. Sunucu ve hesap (kullanıcı)**
-- [ ] SMTP: Supabase > Authentication > SMTP. EmuFit'teki Resend düzeni örnek; gönderen adı `EmuYuva`. Yoksa doğrulama e-postaları güvenilir gitmez.
-- [ ] Demo hesap: canlıda aç, e-postasını doğrula, içine 1 yuva, 2 rehber, 2 iş koy. Şifre yalnız App Store Connect'e yazılır.
+- [ ] Apple Developer: `com.emuyuva.app` kimliğinde **Sign In with Apple** aç, App Store profilini yenile (aynı sertifika), Codemagic'e al. Yeni sertifika oluşturulmaz.
+- [ ] App Store Connect: "Sign-in required" kapat, yeni inceleme notunu ve açıklamayı yapıştır, yeni build'i seç. Demo hesap gerekmez.
+- [ ] Bilinen eksik: hesap silinince Apple jetonu iptal edilmiyor (revoke). EmuFit'te de böyle, orada "düşük risk" diye not edildi.
 - [ ] Gemini ücretli katman (öneri; ücretsizde Google içerikleri kullanabilir).
 
 **D. Ekran kaydı (kullanıcı, denemeler hatasız bitince, gönderilecek sürümde)**
@@ -85,7 +86,7 @@ Kodun yapısı için `README.md`, mağaza metinleri için `docs/store/`.
 
 **E. App Store Connect 1.0 sayfası** (22 Aralık'ta Chrome'dan dolduruldu)
 - [x] Build 104 seçili; açıklama, anahtar kelime, destek ve Marketing URL, dört görsel (`store_1..4`), İngilizce inceleme notu kayıtlı.
-- [x] Demo hesap ve iletişim alanları dolu (kullanıcı girdi; demo hesabın çalıştığı doğrulanmadı).
+- [x] İletişim alanları dolu (kullanıcı girdi).
 - [x] Age Rating 4+ (Advertising Yes). Content Rights: üçüncü taraf içerik yok.
 - [x] Satış ülkesi: yalnız Türkiye (kullanıcının ayarı).
 - [x] App Privacy: `docs/store/APP_PRIVACY.md` tablosundaki 13 tür yayımlandı (22 Aralık), takip **Hayır**.

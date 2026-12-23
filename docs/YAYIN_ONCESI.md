@@ -29,8 +29,8 @@ Metinler taslaktır; hukuki inceleme gerekir.
 ## 2. Supabase
 
 - Proje oluşturma (ücretli plan kararı sizde), `supabase db push`, fonksiyonları deploy.
-- Auth: e-posta doğrulama açık, yönlendirme `emuyuva://auth-callback`, SMTP (Supabase'in varsayılan
-  e-postası saatlik sınırlıdır; yayında özel SMTP gerekir).
+- Auth: Apple sağlayıcısı açık (Client IDs: `com.emuyuva.app`), "Allow manual linking" ve
+  "Allow anonymous sign-ins" açık. Uygulama e-posta göndermez; SMTP gerekmez.
 - `pg_cron` ve `pg_net` eklentilerini açıp `supabase/cron.example.sql`'i çalıştırma.
 - Sırlar: `supabase/functions/.env.example`.
 

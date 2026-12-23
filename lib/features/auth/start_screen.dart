@@ -71,7 +71,7 @@ class _StartScreenState extends ConsumerState<StartScreen> {
             child: ListView(padding: const EdgeInsets.fromLTRB(kSide, 0, kSide, kSide), children: [
               Text('Adın ne?', style: context.t.headlineMedium),
               const SizedBox(height: 8),
-              Text('Ailen seni bu adla görecek. E-posta ya da şifre gerekmez.', style: context.t.bodyMedium?.copyWith(color: context.c.muted)),
+              Text('Ailen seni bu adla görecek. Hesap açman gerekmez.', style: context.t.bodyMedium?.copyWith(color: context.c.muted)),
               const SizedBox(height: 24),
               TextFormField(
                 controller: _name,

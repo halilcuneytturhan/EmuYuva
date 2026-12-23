@@ -44,12 +44,8 @@ Future<bool> signOut(BuildContext context, WidgetRef ref) async {
     ref.read(demoModeProvider.notifier).set(false);
     return true;
   }
-  await NotificationService.instance.clearAll();
-  await ref.read(localStoreProvider).purgeAll();
-  await ref.read(activeHouseholdIdProvider.notifier).select(null);
-  await purchaseService.logOut().catchError((_) {});
+  await ref.read(clearDeviceDataProvider)();
   await Supabase.instance.client.auth.signOut();
-  await secureStorage.delete(key: aiConsentKey);
   return true;
 }
 
@@ -78,7 +74,7 @@ class SettingsScreen extends ConsumerWidget {
       appBar: AppBar(title: const Text('Profil ve ayarlar')),
       body: ListView(padding: const EdgeInsets.only(bottom: 40), children: [
         const SectionLabel('Profil'),
-        tile(Icons.person_outline_rounded, profile.value?.displayName ?? '…', sub: demo ? 'Örnek yuva' : account?.email ?? 'Hesap kaydedilmedi', onTap: demo ? null : () => _editName(context, ref, profile.value?.displayName ?? '')),
+        tile(Icons.person_outline_rounded, profile.value?.displayName ?? '…', sub: demo ? 'Örnek yuva' : account == null || account.guest ? 'Hesap kaydedilmedi' : account.email ?? 'Apple ile kaydedildi', onTap: demo ? null : () => _editName(context, ref, profile.value?.displayName ?? '')),
         if (ref.watch(unsavedAccountProvider))
           tile(Icons.verified_user_outlined, 'Yuvanı kaydet', sub: 'Telefonun değişirse kaybolmasın', color: context.c.label, onTap: () => context.push('/settings/save-account')),
         if (h != null) ...[

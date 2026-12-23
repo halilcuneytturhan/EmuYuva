@@ -81,9 +81,6 @@ class _EmuYuvaAppState extends ConsumerState<EmuYuvaApp> {
 
   /// Oturum açılınca cihaz kaydı; iş listesi değişince yerel hatırlatmalar yeniden planlanır.
   void _listenSideEffects() {
-    ref.listen(passwordRecoveryProvider, (_, next) {
-      if (next.value == true && _ready) ref.read(routerProvider).push('/new-password');
-    });
     final hid = ref.watch(activeHouseholdProvider.select((h) => h.value?.id));
     if (hid != null) ref.listen(tasksProvider(hid), (_, _) => _reschedule());
     ref.listen(appModeProvider, (prev, next) {

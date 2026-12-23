@@ -6,7 +6,7 @@ Bu metin EmuYuva uygulamasında kişisel verilerin nasıl işlendiğini özetler
 Veri sorumlusu: EmuYuva geliştiricisi. İletişim: m.oglu34@icloud.com
 
 İşlenen veriler
-• Hesap: görünen ad ve rastgele kullanıcı kimliği; hesabını kaydedersen e-posta adresi.
+• Hesap: görünen ad ve rastgele kullanıcı kimliği; yuvanı Apple ile kaydedersen Apple'ın verdiği kimlik numarası ve e-posta adresi (e-postanı gizlersen Apple'ın ürettiği adres).
 • Yuva içeriği: oluşturduğun rehberler, adımlar, işler, ekler ve geri bildirimler.
 • Ses kayıtları: yalnızca sesten metne dönüştürmek için işlenir; başarılı dönüşümden sonra silinir. Yarım kalan kayıtlar en geç 24 saat içinde temizlenir.
 • Cihaz bilgisi: bildirim gönderebilmek için cihaz bildirim anahtarı.

@@ -3,6 +3,8 @@ project_id = "emuyuva"
 [auth]
 # "Hesapsız başla": canlı projede de açılmalı (Authentication > Sign In / Providers).
 enable_anonymous_sign_ins = true
+# Hesapsız yuvayı Apple hesabına bağlamak için; canlıda "Allow manual linking".
+enable_manual_linking = true
 site_url = "emuyuva://auth-callback"
 additional_redirect_urls = ["emuyuva://auth-callback"]
 

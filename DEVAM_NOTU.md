@@ -6,8 +6,8 @@ Kodun yapısı için `README.md`, mağaza metinleri için `docs/store/`.
 ## 1. Kısa özet
 - EmuYuva: ailelerin ev işlerini ve ev rehberlerini paylaştığı Flutter uygulaması. Paket kimliği `com.emuyuva.app`.
 - **Hedef: 1.0'ı App Store'da yayınlamak.** Reklam ve abonelik 1.0'ın içinde, açık olacak (kullanıcı kararı, 22 Aralık). 1.1'e ertelemeyi önerme.
-- **Şu an:** **1.0.0 (106)** (`8f4ba5d`, Apple ile giriş) TestFlight'ta ve App Store Connect 1.0 sayfasında seçili (23 Aralık). Uygulama incelemeye **gönderilmedi**.
-- **Kaldığımız yer:** 105'te "Yuvanı kaydet" çalışmadı: Supabase'de SMTP kapalı, sınır saatte 2 e-posta. Kullanıcının kararıyla (23 Aralık) e-posta ve şifre kaldırıldı, yerine **Apple ile devam et** geldi (hesapsız yuvayı Apple hesabına bağlar; giriş de yalnız Apple). Sıradaki: 106'yı telefonda deneme, ekran kaydı, gönderim.
+- **Şu an:** 107 TestFlight'ta; Apple ile kaydet, çıkış ve giriş, satın alma, hesap silme çalıştı (ekran kaydı, 23 Aralık). Hesap silmede ikinci dokunuş hata gösteriyordu, düzeltildi; **108** alınıyor. Uygulama incelemeye **gönderilmedi**.
+- **Kaldığımız yer:** 105'te "Yuvanı kaydet" çalışmadı: Supabase'de SMTP kapalı, sınır saatte 2 e-posta. Kullanıcının kararıyla (23 Aralık) e-posta ve şifre kaldırıldı, yerine **Apple ile devam et** geldi (hesapsız yuvayı Apple hesabına bağlar; giriş de yalnız Apple). Sıradaki: 108'i seç, ekran kaydını (`Desktop\emuyuvavideo_kucuk.mp4`) yükle, gönderim. Kayıtta "Sesle anlat" ve geri yükleme yok.
 
 ## 2. Çalışma kuralları
 - Kullanıcıyla **Türkçe** konuş. Panel işlerini ekran ekran, tek tek anlat; ne yazacağını ve hangi düğmeye basacağını söyle.
@@ -42,7 +42,7 @@ Kodun yapısı için `README.md`, mağaza metinleri için `docs/store/`.
 - Proje EmuYuva, uygulama "EmuYuva iOS", entitlement `family`, offering `default` (Monthly + Annual).
 - In-App Purchase anahtarı EmuFit ile ortak: `Desktop\Downloads\SubscriptionKey_RFBZNWG3DR.p8`.
 - Webhook "EmuYuva Supabase" aktif, test olayı **200** döndü.
-- **Valid credentials** görüldü (23 Aralık). **AÇIK SORUN:** RevenueCat'te EmuYuva için hiç satın alma kaydı yok (104'teki dahil); 106'da kullanıcı satın alırken hata aldı, nedeni bilinmiyor. 107 mağaza hatasını nedeni ve koduyla (ör. RC2) gösterir; önce o koda bak.
+- **Valid credentials** görüldü (23 Aralık). Satın alma 107'de çalıştı: "EmuYuva Aile bu yuvada etkin", sınırlar Aile planına geçti (ekran kaydında görüldü). 105/106'daki hatanın nedeni kesinleşmedi; tekrarlarsa mesajdaki koda (ör. RC2) bak.
 
 ### App Store Connect
 - Kullanıcı abonelikleri açtığını bildirdi: grup "EmuYuva Aile", `emuyuva_family_monthly`, `emuyuva_family_yearly`. Metinler `docs/store/ABONELIK_TR.md`. Türkiye fiyatı: **49,99 ₺ / 449,99 ₺** (22 Aralık'ta App Store Connect'te ikisi de doğrulandı). Grupta ikisi de Level 1 (içerik aynı; aylık ile yıllık arasında geçiş üst ya da alt paket sayılmaz).
@@ -69,8 +69,8 @@ Kodun yapısı için `README.md`, mağaza metinleri için `docs/store/`.
 - [x] 103'te abonelik ekranı fiyatlarla geldi; RevenueCat ürünleri okuyor.
 - [ ] Yeni simge ve yeni abonelik ekranı doğru görünüyor; Aylık/Yıllık düğmesi ve kart kaydırma çalışıyor.
 - [x] İki aboneliğin inceleme görseli yüklendi: `docs/store/screenshots/abonelik_inceleme.png` (uygulamanın ekranından testle üretildi, 449,99 ₺). İstenirse iPhone görüntüsüyle değiştirilir.
-- [ ] (104'te çalıştı denmişti ama RevenueCat'e düşmemiş) Aylık aboneliği al. Apple penceresinde Sandbox / ücret alınmaz yazısını gör; yoksa onaylama.
-- [ ] "EmuYuva Aile bu yuvada etkin" yazmalı, plan Aile ve 60 dk olmalı, reklam alanı kaybolmalı.
+- [x] (107, ekran kaydında görüldü) Aylık aboneliği al. Apple penceresinde Sandbox / ücret alınmaz yazısını gör; yoksa onaylama.
+- [x] (107) "EmuYuva Aile bu yuvada etkin" yazmalı, plan Aile ve 60 dk olmalı, reklam alanı kaybolmalı.
 - [ ] Geri yükleme: uygulamayı silip kur, yeni yuva aç, "Satın alımları geri yükle".
 - [ ] Reklam alanı (boş kalabilir; reklama tıklanmaz), örnek yuvadaki **Çık** düğmesi, bildirim izni, sesle anlatma ve Gemini izin penceresi, iş devri.
 

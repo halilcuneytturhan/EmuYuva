@@ -190,11 +190,11 @@ void showError(BuildContext context, Object e) => showSnack(context, AppError.fr
 
 /// Çift gönderimi engelleyen buton: işlem sürerken devre dışı ve gösterge döner.
 class BusyButton extends StatefulWidget {
-  const BusyButton({super.key, required this.label, required this.onPressed, this.icon, this.trailingIcon, this.outlined = false});
+  const BusyButton({super.key, required this.label, required this.onPressed, this.icon, this.trailingIcon, this.outlined = false, this.danger = false});
   final String label;
   final Future<void> Function()? onPressed;
   final IconData? icon, trailingIcon;
-  final bool outlined;
+  final bool outlined, danger;
 
   @override
   State<BusyButton> createState() => _BusyButtonState();
@@ -216,7 +216,7 @@ class _BusyButtonState extends State<BusyButton> {
   @override
   Widget build(BuildContext context) {
     final child = _busy
-        ? SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2.4, color: widget.outlined ? context.c.label : context.c.onButton))
+        ? SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2.4, color: widget.danger ? context.c.danger : (widget.outlined ? context.c.label : context.c.onButton)))
         : Row(mainAxisSize: MainAxisSize.min, children: [
             if (widget.icon != null) ...[Icon(widget.icon, size: 20), const SizedBox(width: 8)],
             Flexible(child: Text(widget.label, overflow: TextOverflow.ellipsis)),
@@ -226,7 +226,11 @@ class _BusyButtonState extends State<BusyButton> {
     return Semantics(
       liveRegion: _busy,
       label: _busy ? '${widget.label}, işleniyor' : null,
-      child: widget.outlined ? OutlinedButton(onPressed: onPressed, child: child) : FilledButton(onPressed: onPressed, child: child),
+      child: widget.outlined ? OutlinedButton(onPressed: onPressed, child: child) : FilledButton(
+              style: widget.danger ? FilledButton.styleFrom(backgroundColor: context.c.danger, foregroundColor: Colors.white) : null,
+              onPressed: onPressed,
+              child: child,
+            ),
     );
   }
 }

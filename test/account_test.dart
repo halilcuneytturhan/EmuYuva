@@ -57,6 +57,12 @@ class _Repo extends DemoRepository {
   _Repo(this.w);
   final _World w;
   @override
+  Future<void> deleteAccount({List<String> deleteHouseholds = const []}) async {
+    w.log.add('silme');
+    await Future<void>.delayed(const Duration(seconds: 2));
+  }
+
+  @override
   Future<List<Household>> myHouseholds() async => w.created.isEmpty || w.stale ? [] : super.myHouseholds();
   @override
   Future<String> createHousehold(String name, String timezone) async {
@@ -105,6 +111,30 @@ void main() {
     await tester.pump(const Duration(seconds: 3)); // saat dilimi eklentisi testte yok
     await tester.pumpAndSettle();
   }
+
+  testWidgets('hesap silme sürerken ikinci dokunuş yeni istek atmaz', (tester) async {
+    final w = _World()
+      ..mode = AppMode.real
+      ..account = (guest: true, email: null)
+      ..created.add('Bizim Ev');
+    final c = await pump(tester, w);
+    c.read(routerProvider).go('/settings/delete-account');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sonuçları anladım; bu işlem geri alınamaz.'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Hesabımı kalıcı olarak sil'));
+    await tester.pumpAndSettle();
+    final button = tester.getCenter(find.text('Hesabımı kalıcı olarak sil'));
+    await tester.tapAt(button);
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    await tester.tapAt(button);
+    w.mode = AppMode.signedOut;
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+    expect(w.log, ['silme', 'temizlik']);
+    expect(find.byType(SnackBar), findsNothing);
+  });
 
   testWidgets('hesapsız başla: ad yaz, yuva açılır', (tester) async {
     final w = _World();

@@ -993,21 +993,22 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
                 title: const Text('Sonuçları anladım; bu işlem geri alınamaz.'),
               ),
               const SizedBox(height: 16),
-              FilledButton(
-                style: FilledButton.styleFrom(backgroundColor: context.c.danger, foregroundColor: Colors.white),
+              // İşlem sürerken kapanır: ikinci dokunuş silinmiş hesapla istek atıp hata gösteriyordu.
+              BusyButton(
+                danger: true,
+                label: 'Hesabımı kalıcı olarak sil',
                 onPressed: !_understood || blocked.isNotEmpty
                     ? null
                     : () async {
+                        final clear = ref.read(clearDeviceDataProvider);
                         try {
                           await ref.read(repoProvider).deleteAccount(deleteHouseholds: _deleteChoice.toList());
-                          await NotificationService.instance.clearAll();
-                          await secureStorage.delete(key: aiConsentKey);
+                          await clear();
                           if (context.mounted) context.go('/welcome');
                         } catch (e) {
                           if (context.mounted) showError(context, e);
                         }
                       },
-                child: const Text('Hesabımı kalıcı olarak sil'),
               ),
               if (blocked.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text('Önce sahibi olduğun yuvalar için bir seçim yap.', style: context.t.bodySmall)),
             ]),

@@ -194,6 +194,44 @@ do $$ declare r jsonb; begin
   assert (select used from usage_counters where metric = 'ai_ops') = 0, 'iade bir kez';
 end $$;
 
+\echo '12b) Ortak iş sırası: üye değiştirir, yabancı değiştiremez'
+reset role;
+select set_config('t.order', (select array_agg(id order by title desc, id)::text from task_series where household_id = current_setting('t.h')::uuid), false);
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000b');
+select public.set_task_order(current_setting('t.h')::uuid, current_setting('t.order')::uuid[]);
+do $$ begin
+  assert (select array_agg(id order by sort_order) from task_series where household_id = current_setting('t.h')::uuid) = current_setting('t.order')::uuid[], 'sıra verildiği gibi kaydedilmeli';
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000d');
+select pg_temp.expect_error($$select public.set_task_order('$$ || current_setting('t.h') || $$', '{}')$$, 'forbidden');
+-- Kendi yuvasının kimliğiyle başka yuvanın işini sıralayamaz
+select set_config('t.hd', coalesce((select household_id::text from household_members where user_id = auth.uid() limit 1), ''), false);
+do $$ declare h uuid := nullif(current_setting('t.hd'), '')::uuid; begin
+  if h is null then h := public.create_household('Yabancı Ev', 'Europe/Istanbul'); end if;
+  perform public.set_task_order(h, array(select unnest(current_setting('t.order')::uuid[]) as id order by id desc));
+end $$;
+reset role;
+do $$ begin
+  assert (select array_agg(id order by sort_order) from task_series where household_id = current_setting('t.h')::uuid) = current_setting('t.order')::uuid[], 'başka yuvanın sırası değişmemeli';
+end $$;
+
+\echo '12c) Yuva rengi: yönetici ve aile planı gerekir'
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
+update households set color = 'gece' where id = current_setting('t.h')::uuid;
+do $$ begin assert (select color from households where id = current_setting('t.h')::uuid) = 'gece'; end $$;
+select pg_temp.expect_error($$update public.households set color = 'pembe' where id = '$$ || current_setting('t.h') || $$'$$, 'color');
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000c');
+update households set color = 'mor' where id = current_setting('t.h')::uuid;
+reset role;
+do $$ begin assert (select color from households where id = current_setting('t.h')::uuid) = 'gece', 'üye rengi değiştirememeli'; end $$;
+update entitlements set status = 'expired' where user_id = '00000000-0000-0000-0000-00000000000a';
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
+select pg_temp.expect_error($$update public.households set color = 'mor' where id = '$$ || current_setting('t.h') || $$'$$, 'plan_required');
+update households set color = null where id = current_setting('t.h')::uuid;
+reset role;
+do $$ begin assert (select color is null from households where id = current_setting('t.h')::uuid), 'plan bitse de varsayılana dönülebilmeli'; end $$;
+update entitlements set status = 'active' where user_id = '00000000-0000-0000-0000-00000000000a';
+
 \echo '13) Üyelikten çıkarılan kullanıcı erişemez'
 select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
 do $$ declare r record; begin

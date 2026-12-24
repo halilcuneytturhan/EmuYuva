@@ -18,12 +18,14 @@ class SectionLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.fromLTRB(kSide, 22, kSide, 10),
-        child: Row(children: [
-          Expanded(
-            child: Semantics(header: true, child: Text(trUpper(text), style: context.t.labelMedium)),
-          ),
-          ?trailing,
-        ]),
+        child: SizedBox(
+          width: double.infinity,
+          // Büyük yazıda sığmayan ek, başlığın altına geçer.
+          child: Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, spacing: 12, children: [
+            Semantics(header: true, child: Text(trUpper(text), style: context.t.labelMedium)),
+            ?trailing,
+          ]),
+        ),
       );
 }
 
@@ -275,15 +277,25 @@ class Avatar extends StatelessWidget {
   final String name;
   final double size;
 
+  // Kişiler renginden de ayırt edilsin; renk ada göre hep aynıdır.
+  static const _colors = [
+    (Color(0xFFF2D9A0), Color(0xFF5B3A00)),
+    (Color(0xFFF3CBD6), Color(0xFF7A1636)),
+    (Color(0xFFCFE3D7), Color(0xFF234F3B)),
+    (Color(0xFFD5DAF0), Color(0xFF2B3470)),
+    (Color(0xFFEBD3EE), Color(0xFF5E1B63)),
+  ];
+
   @override
   Widget build(BuildContext context) {
+    final (bg, fg) = _colors[name.trim().codeUnits.fold(0, (a, b) => (a * 5 + b) % 9973) % _colors.length];
     final letter = name.trim().isEmpty ? '?' : trUpper(name.trim().characters.first);
     return ExcludeSemantics(
       child: Container(
         width: size, height: size,
         alignment: Alignment.center,
-        decoration: const BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(colors: [Brand.wine, Brand.burgundy])),
-        child: Text(letter, style: TextStyle(color: Brand.cream, fontWeight: FontWeight.w800, fontSize: size * 0.42)),
+        decoration: BoxDecoration(shape: BoxShape.circle, color: bg),
+        child: Text(letter, textScaler: TextScaler.noScaling, style: TextStyle(color: fg, fontWeight: FontWeight.w800, fontSize: size * 0.42)),
       ),
     );
   }
@@ -324,21 +336,38 @@ Future<bool> confirm(BuildContext context, String title, String body, {String ok
 
 /// İsteğe bağlı alanları varsayılan olarak gizler; formlar ilk bakışta sade kalır.
 class MoreOptions extends StatelessWidget {
-  const MoreOptions({super.key, required this.children, this.title = 'Daha fazla seçenek', this.initiallyExpanded = false});
+  const MoreOptions({super.key, required this.children, this.title = 'Daha fazla seçenek', this.subtitle, this.icon = Icons.tune_rounded, this.initiallyExpanded = false});
   final List<Widget> children;
   final String title;
+  final String? subtitle;
+  final IconData icon;
   final bool initiallyExpanded;
 
   @override
   Widget build(BuildContext context) => Theme(
         data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
-        child: ExpansionTile(
-          initiallyExpanded: initiallyExpanded,
-          tilePadding: EdgeInsets.zero,
-          childrenPadding: const EdgeInsets.only(bottom: 8),
-          expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
-          title: Text(title, style: context.t.titleSmall?.copyWith(color: context.c.label)),
-          children: children,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          child: Material(
+            color: Color.alphaBlend(Brand.gold.withValues(alpha: 0.12), context.c.surface),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: BorderSide(color: Brand.gold.withValues(alpha: 0.45))),
+            clipBehavior: Clip.antiAlias,
+            child: ExpansionTile(
+              initiallyExpanded: initiallyExpanded,
+              tilePadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+              childrenPadding: const EdgeInsets.fromLTRB(14, 6, 14, 16),
+              expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
+              leading: Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(color: Brand.gold, borderRadius: BorderRadius.circular(13)),
+                child: Icon(icon, size: 22, color: Brand.burgundyDeep),
+              ),
+              title: Text(title, style: context.t.titleMedium),
+              subtitle: subtitle == null ? null : Text(subtitle!, style: context.t.bodySmall),
+              children: children,
+            ),
+          ),
         ),
       );
 }

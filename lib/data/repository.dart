@@ -15,6 +15,9 @@ abstract class YuvaRepository {
   Future<List<Household>> myHouseholds();
   Future<String> createHousehold(String name, String timezone);
   Future<void> renameHousehold(String householdId, String name);
+
+  /// Yuva rengi (Aile planı); null varsayılana döner.
+  Future<void> setHouseholdColor(String householdId, String? color);
   Future<void> deleteHousehold(String householdId);
 
   // Üyeler ve davetler
@@ -57,6 +60,12 @@ abstract class YuvaRepository {
   Future<void> updateTask(String occurrenceId, TaskSeries series, {required bool futureToo, DateTime? dueOn});
   Future<void> completeTask(String occurrenceId);
   Future<void> setTaskStatus(String occurrenceId, TaskStatus status);
+
+  /// [month] ayında tamamlanan işler.
+  Future<List<DoneTask>> doneInMonth(String householdId, DateTime month);
+
+  /// Ailenin ortak iş sırası (iş serisi kimlikleri, baştan sona).
+  Future<void> setTaskOrder(String householdId, List<String> seriesIds);
 
   // Devir
   Future<({String? guideId, bool recipientCanView, bool callerCanShare})?> handoverAccessCheck(String occurrenceId, String toUser);

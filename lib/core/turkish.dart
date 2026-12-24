@@ -21,6 +21,8 @@ const _days = ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumarte
 String trDate(DateTime d, {bool weekday = false}) =>
     '${d.day} ${_months[d.month - 1]}${weekday ? ' ${_days[d.weekday - 1]}' : ''}';
 
+String trMonth(DateTime d) => '${_months[d.month - 1]} ${d.year}';
+
 String trDayLabel(DateTime d, DateTime today) {
   final a = DateTime(d.year, d.month, d.day);
   final t = DateTime(today.year, today.month, today.day);

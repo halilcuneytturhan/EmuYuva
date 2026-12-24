@@ -307,7 +307,7 @@ class _VoiceCaptureScreenState extends ConsumerState<VoiceCaptureScreen> {
       Text('Bir sonraki ekranda her alanı düzenleyebilirsin. Hiçbir şey sen kaydetmeden oluşturulmaz.', style: context.t.bodySmall),
       const SizedBox(height: 16),
       BandCard(
-        band: Band.burgundy,
+        band: context.c.band,
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(d['title'] ?? '', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 19)),
           const SizedBox(height: 8),
@@ -375,7 +375,7 @@ class _BigButton extends StatelessWidget {
           child: Ink(
             width: size,
             height: size,
-            decoration: BoxDecoration(shape: BoxShape.circle, color: small ? context.c.panel : Brand.burgundy, boxShadow: [if (!small) BoxShadow(color: Brand.burgundy.withValues(alpha: 0.35), blurRadius: 20, offset: const Offset(0, 8))]),
+            decoration: BoxDecoration(shape: BoxShape.circle, color: small ? context.c.panel : context.c.strong, boxShadow: [if (!small) BoxShadow(color: context.c.strong.withValues(alpha: 0.35), blurRadius: 20, offset: const Offset(0, 8))]),
             child: Icon(icon, size: size * 0.45, color: small ? context.c.ink : Brand.cream),
           ),
         ),

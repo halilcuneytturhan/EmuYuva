@@ -39,7 +39,7 @@ class Profile {
 }
 
 class Household {
-  const Household({required this.id, required this.name, required this.timezone, required this.ownerId, this.myRole = MemberRole.member, this.plan = 'free'});
+  const Household({required this.id, required this.name, required this.timezone, required this.ownerId, this.myRole = MemberRole.member, this.plan = 'free', this.color});
   final String id;
   final String name;
   final String timezone;
@@ -47,11 +47,18 @@ class Household {
   final MemberRole myRole;
   final String plan;
 
+  /// Seçilen yuva rengi; yalnız aile planında uygulanır, null varsayılan.
+  final String? color;
+
+  bool get isFamily => plan == 'family';
   bool get canManage => myRole != MemberRole.member;
 
   factory Household.fromJson(Map<String, dynamic> j, {MemberRole role = MemberRole.member, String plan = 'free'}) => Household(
-        id: j['id'], name: j['name'], timezone: j['timezone'] ?? 'Europe/Istanbul', ownerId: j['owner_id'], myRole: role, plan: plan);
+        id: j['id'], name: j['name'], timezone: j['timezone'] ?? 'Europe/Istanbul', ownerId: j['owner_id'], myRole: role, plan: plan, color: j['color']);
 }
+
+/// Aylık özet için tamamlanmış iş: kim, hangi iş.
+typedef DoneTask = ({String? userId, String title});
 
 class Member {
   const Member({required this.userId, required this.name, required this.role});
@@ -238,6 +245,7 @@ class TaskSeries {
     this.guideId,
     this.remindMinutesBefore,
     required this.startsOn,
+    this.sortOrder,
   });
 
   final String id, title, description;
@@ -250,13 +258,21 @@ class TaskSeries {
   final int? remindMinutesBefore;
   final DateTime startsOn;
 
+  /// Ailenin ortak sırası; hiç sıralanmadıysa null.
+  final int? sortOrder;
+
+  TaskSeries withOrder(int order) => TaskSeries(
+        id: id, title: title, description: description, recurrence: recurrence, weekdays: weekdays, monthDay: monthDay,
+        dueTime: dueTime, priority: priority, assigneeId: assigneeId, backupId: backupId, guideId: guideId,
+        remindMinutesBefore: remindMinutesBefore, startsOn: startsOn, sortOrder: order);
+
   factory TaskSeries.fromJson(Map<String, dynamic> j) => TaskSeries(
         id: j['id'], title: j['title'], description: j['description'] ?? '',
         recurrence: _enum(Recurrence.values, j['recurrence'], Recurrence.once),
         weekdays: List<int>.from(j['weekdays'] ?? const []), monthDay: j['month_day'],
         dueTime: (j['due_time'] as String?)?.substring(0, 5), priority: j['priority'] ?? 1,
         assigneeId: j['assignee_id'], backupId: j['backup_id'], guideId: j['guide_id'],
-        remindMinutesBefore: j['remind_minutes_before'], startsOn: DateTime.parse(j['starts_on']));
+        remindMinutesBefore: j['remind_minutes_before'], startsOn: DateTime.parse(j['starts_on']), sortOrder: j['sort_order']);
 
   Map<String, dynamic> toJson() => {
         'id': id, 'title': title, 'description': description, 'recurrence': recurrence.name,
@@ -289,6 +305,11 @@ class TaskItem {
   bool isOverdue(DateTime today) => !isClosed && dueOn.isBefore(dateOnly(today));
   bool isToday(DateTime today) => dateOnly(dueOn) == dateOnly(today);
 
+  /// Bugün tamamlandı mı? Biten iş gün sonuna kadar listede kalır.
+  /// Gönderilmeyi bekleyen tamamlamanın saati henüz yoktur, bugün sayılır.
+  bool doneToday(DateTime today) =>
+      status == TaskStatus.done && (completedAt == null ? pendingSync : dateOnly(completedAt!) == dateOnly(today));
+
   factory TaskItem.fromJson(Map<String, dynamic> j) => TaskItem(
         id: j['id'], series: TaskSeries.fromJson(j['task_series']), dueOn: DateTime.parse(j['due_on']),
         status: _enum(TaskStatus.values, j['status'], TaskStatus.open), assigneeId: j['assignee_id'],
@@ -299,8 +320,8 @@ class TaskItem {
         'assignee_id': assigneeId, 'completed_at': completedAt?.toUtc().toIso8601String(),
       };
 
-  TaskItem copyWith({TaskStatus? status, String? assigneeId, bool? pendingSync, DateTime? completedAt}) => TaskItem(
-        id: id, series: series, dueOn: dueOn, status: status ?? this.status, assigneeId: assigneeId ?? this.assigneeId,
+  TaskItem copyWith({TaskSeries? series, TaskStatus? status, String? assigneeId, bool? pendingSync, DateTime? completedAt}) => TaskItem(
+        id: id, series: series ?? this.series, dueOn: dueOn, status: status ?? this.status, assigneeId: assigneeId ?? this.assigneeId,
         completedAt: completedAt ?? this.completedAt, pendingSync: pendingSync ?? this.pendingSync);
 }
 

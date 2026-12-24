@@ -3,7 +3,7 @@
 const privacyDraft = '''
 Bu metin EmuYuva uygulamasında kişisel verilerin nasıl işlendiğini özetler.
 
-Veri sorumlusu: EmuYuva geliştiricisi. İletişim: m.oglu34@icloud.com
+Veri sorumlusu: EmuYuva geliştiricisi. İletişim: emutechn@gmail.com
 
 İşlenen veriler
 • Hesap: görünen ad ve rastgele kullanıcı kimliği; yuvanı Apple ile kaydedersen Apple'ın verdiği kimlik numarası ve e-posta adresi (e-postanı gizlersen Apple'ın ürettiği adres).
@@ -34,7 +34,7 @@ Saklama ve silme
 • Hesabını uygulama içinden silebilirsin. Hesap silme mağaza aboneliğini iptal etmez.
 
 Hakların
-• Verilerini uygulama içinden dışa aktarabilir, düzeltebilir ve silebilirsin. Talepler için: m.oglu34@icloud.com
+• Verilerini uygulama içinden dışa aktarabilir, düzeltebilir ve silebilirsin. Talepler için: emutechn@gmail.com
 ''';
 
 const termsDraft = '''
@@ -45,5 +45,5 @@ EmuYuva, hanedeki günlük bilgi ve sorumlulukların paylaşılmasına yardımc�
 • Paylaştığın içerikten sen sorumlusun; başkalarına ait özel bilgileri izinleri olmadan ekleme.
 • Bildirimler ve hatırlatmalar cihaz ve işletim sistemi ayarlarına bağlıdır; her zaman zamanında ulaşacakları garanti edilemez.
 • Abonelikler App Store veya Google Play üzerinden yönetilir ve iptal edilene kadar yenilenir. Ücretsiz plana dönüldüğünde verilerin silinmez; plan sınırları yeni içerik eklemeyi kısıtlayabilir.
-• Hizmet sağlayıcı: EmuYuva geliştiricisi; Türkiye Cumhuriyeti hukuku uygulanır. İletişim: m.oglu34@icloud.com
+• Hizmet sağlayıcı: EmuYuva geliştiricisi; Türkiye Cumhuriyeti hukuku uygulanır. İletişim: emutechn@gmail.com
 ''';

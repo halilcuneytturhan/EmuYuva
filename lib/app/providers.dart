@@ -12,6 +12,7 @@ import '../data/models.dart';
 import '../data/repository.dart';
 import '../data/supabase_repository.dart';
 import 'config.dart';
+import 'theme.dart';
 
 enum AppMode { signedOut, demo, real }
 
@@ -99,6 +100,7 @@ final activeHouseholdProvider = FutureProvider<Household?>((ref) async {
 
 // --------------------------------------------------------------------- veriler
 final membersProvider = FutureProvider.family<List<Member>, String>((ref, h) => ref.watch(repoProvider).members(h));
+final doneInMonthProvider = FutureProvider.autoDispose.family<List<DoneTask>, (String, DateTime)>((ref, k) => ref.watch(repoProvider).doneInMonth(k.$1, k.$2));
 final guidesProvider = FutureProvider.family<List<Guide>, String>((ref, h) => ref.watch(repoProvider).guides(h));
 final archivedGuidesProvider = FutureProvider.family<List<Guide>, String>((ref, h) async =>
     (await ref.watch(repoProvider).guides(h, includeArchived: true)).where((g) => g.archived).toList());
@@ -112,12 +114,53 @@ final trialsProvider = FutureProvider.family<List<TrialRequest>, String>((ref, h
 final openFeedbackProvider = FutureProvider.family<int, String>((ref, h) => ref.watch(repoProvider).openFeedbackCount(h));
 final planProvider = FutureProvider.family<PlanInfo, String>((ref, h) => ref.watch(repoProvider).planInfo(h));
 
+/// Kişinin kendi iş sırası ("Bugün" ve "Bana ait"). Yalnız bu telefonda durur.
+class MyTaskOrder extends AsyncNotifier<List<String>> {
+  MyTaskOrder(this.householdId);
+  final String householdId;
+  String get _key => 'my_order:$householdId';
+
+  @override
+  Future<List<String>> build() async {
+    final repo = ref.watch(repoProvider);
+    final uid = repo.currentUserId;
+    if (repo.isDemo || uid == null) return const [];
+    return List<String>.from(await ref.watch(localStoreProvider).get<List<dynamic>>(uid, _key) ?? const []);
+  }
+
+  Future<void> save(List<String> seriesIds) async {
+    state = AsyncData(seriesIds);
+    final repo = ref.read(repoProvider);
+    final uid = repo.currentUserId;
+    if (repo.isDemo || uid == null) return;
+    await ref.read(localStoreProvider).put(uid, householdId, _key, seriesIds);
+  }
+}
+
+final myTaskOrderProvider = AsyncNotifierProvider.family<MyTaskOrder, List<String>, String>(MyTaskOrder.new);
+
+/// Aile planı daveti: mağaza açıkken ve yuva ücretsiz plandayken görünür.
+final planPromoProvider = Provider<bool>((ref) =>
+    AppConfig.hasPurchases && ref.watch(appModeProvider) == AppMode.real && ref.watch(activeHouseholdProvider).value?.plan == 'free');
+
+/// Aile planı özellikleri açık mı? Örnek yuvada tanıtım için açıktır.
+bool familyFeatures(Household? h, AppMode mode) => h != null && (h.isFamily || mode == AppMode.demo);
+
+/// Uygulamanın o anki rengi: açık yuvanın seçtiği renk, plan yoksa varsayılan.
+final houseColorProvider = Provider<HouseColor>((ref) {
+  final mode = ref.watch(appModeProvider);
+  if (mode == AppMode.signedOut) return HouseColor.bordo;
+  final h = ref.watch(activeHouseholdProvider).value;
+  return familyFeatures(h, mode) ? HouseColor.parse(h!.color) : HouseColor.bordo;
+});
+
 /// Bir yuvadaki her şeyi yeniler.
 void refreshHousehold(WidgetRef ref, String h) {
   ref.invalidate(guidesProvider(h));
   ref.invalidate(tasksProvider(h));
   ref.invalidate(handoversProvider(h));
   ref.invalidate(activityProvider(h));
+  ref.invalidate(doneInMonthProvider);
   ref.invalidate(trialsProvider(h));
   ref.invalidate(openFeedbackProvider(h));
   ref.invalidate(membersProvider(h));

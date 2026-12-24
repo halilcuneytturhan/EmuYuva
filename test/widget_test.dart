@@ -66,7 +66,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Bulaşık'));
     await tester.pumpAndSettle();
-    expect(find.text('İşe dokun, eklensin'), findsNothing);
+    expect(find.text('Hangi iş?'.toUpperCase()), findsNothing);
     expect(find.widgetWithText(ListTile, 'Bulaşık'), findsOneWidget);
     await tester.tap(find.text('Geri al'));
     await tester.pumpAndSettle();
@@ -89,7 +89,7 @@ void main() {
     await pump(tester, size: const Size(390, 844), scale: 1, b: Brightness.light);
     await tester.tap(find.bySemanticsLabel('Yeni iş ekle'));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(ChoiceChip, 'Can (örnek)'));
+    await tester.tap(find.text('Can (örnek)').last);
     await tester.enterText(find.byType(TextField), 'Camları sil');
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pumpAndSettle();

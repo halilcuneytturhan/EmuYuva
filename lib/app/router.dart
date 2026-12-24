@@ -7,6 +7,7 @@ import '../features/auth/save_account_screen.dart';
 import '../features/auth/start_screen.dart';
 import '../features/auth/welcome_screen.dart';
 import '../features/family/family_screen.dart';
+import '../features/family/summary_screen.dart';
 import '../features/guides/guide_detail_screen.dart';
 import '../features/guides/guide_editor_screen.dart';
 import '../features/guides/guides_screen.dart';
@@ -90,6 +91,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         routes: [GoRoute(path: 'edit', parentNavigatorKey: rootNavigatorKey, builder: (_, s) => TaskEditorScreen(occurrenceId: s.pathParameters['id']))],
       ),
       GoRoute(path: '/handovers/:id', parentNavigatorKey: rootNavigatorKey, redirect: (_, _) => '/home'),
+      GoRoute(path: '/summary', parentNavigatorKey: rootNavigatorKey, builder: (_, _) => const SummaryScreen()),
       GoRoute(path: '/rehearsal', parentNavigatorKey: rootNavigatorKey, builder: (_, _) => const RehearsalScreen()),
       GoRoute(
         path: '/settings',

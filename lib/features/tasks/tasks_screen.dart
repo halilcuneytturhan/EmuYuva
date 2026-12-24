@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/providers.dart';
 import '../../core/widgets.dart';
 import '../../data/models.dart';
+import '../../data/task_order.dart';
 import '../ads/ads.dart';
 import 'task_widgets.dart';
 
@@ -12,13 +13,14 @@ enum TaskFilter { mine, all, today, upcoming, overdue }
 /// Filtre mantığı ayrı tutulur; testlerle doğrulanır.
 List<TaskItem> filterTasks(List<TaskItem> all, TaskFilter f, String? me, DateTime now) {
   final today = dateOnly(now);
-  final open = all.where((t) => !t.isClosed);
+  // Bugün bitenler gün sonuna kadar listede kalır.
+  final open = all.where((t) => !t.isClosed || t.doneToday(now));
   return switch (f) {
     TaskFilter.mine => open.where((t) => t.assigneeId == me).toList(),
     TaskFilter.all => all.where((t) => t.status != TaskStatus.cancelled && (!t.isClosed || !t.dueOn.isBefore(today.subtract(const Duration(days: 7))))).toList(),
     TaskFilter.today => open.where((t) => t.isToday(now)).toList(),
     TaskFilter.upcoming => open.where((t) => t.dueOn.isAfter(today)).toList(),
-    TaskFilter.overdue => open.where((t) => t.isOverdue(now)).toList(),
+    TaskFilter.overdue => open.where((t) => t.dueOn.isBefore(today)).toList(),
   };
 }
 
@@ -83,7 +85,12 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
                         ),
                       ];
                     }
-                    return [SliverList.builder(itemCount: list.length, itemBuilder: (c, i) => TaskTile(task: list[i], householdId: h.id))];
+                    final personal = _filter == TaskFilter.mine;
+                    final mine = personal ? ref.watch(myTaskOrderProvider(h.id)).value ?? const <String>[] : null;
+                    return [
+                      const SliverToBoxAdapter(child: SizedBox(height: 14)),
+                      TaskListSliver(key: ValueKey(_filter), tasks: sortTasks(list, mine: mine), householdId: h.id, personal: personal),
+                    ];
                   }(),
                 AsyncError(:final error) => [SliverFillRemaining(hasScrollBody: false, child: StateView.error(error, onRetry: () => ref.invalidate(tasksProvider(h.id))))],
                 _ => [const SliverFillRemaining(hasScrollBody: false, child: LoadingView())],

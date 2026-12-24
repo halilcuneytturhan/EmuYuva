@@ -13,6 +13,36 @@ class Brand {
   static const cream = Color(0xFFF6E7C9);    // EMU harfleri
 }
 
+/// Aile planının altın yüzeyi (düğme ve ayarlar kartı).
+const planGradient = LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFF6C24E), Color(0xFFE0A128)]);
+
+/// Yuva renkleri (Aile planı). Altın her renkte aynı kalır; değişen, bordonun yeri.
+enum HouseColor {
+  bordo('Bordo', Brand.burgundy, Color(0xFF8A1E44), Brand.gold, Band.burgundy),
+  gece('Gece mavisi', Color(0xFF10294B), Color(0xFF1F4E8C), Color(0xFFA9C8F5), Band(Color(0xFF2B5C9E), Color(0xFF10294B), Color(0xFFA9C8F5), Colors.white)),
+  orman('Orman yeşili', Color(0xFF143A2B), Color(0xFF23614A), Color(0xFFA3D9BD), Band(Color(0xFF2C7053), Color(0xFF143A2B), Color(0xFFA3D9BD), Colors.white)),
+  mor('Mor', Color(0xFF35175C), Color(0xFF6636A6), Color(0xFFD0B6F5), Band(Color(0xFF6E3FB0), Color(0xFF35175C), Color(0xFFD0B6F5), Colors.white)),
+  kiremit('Kiremit', Color(0xFF632110), Color(0xFF9C3A1C), Color(0xFFF5B79E), Band(Color(0xFFAC4524), Color(0xFF632110), Color(0xFFF5B79E), Colors.white)),
+  petrol('Petrol', Color(0xFF0C3F45), Color(0xFF146069), Color(0xFF9ADCE3), Band(Color(0xFF186C76), Color(0xFF0C3F45), Color(0xFF9ADCE3), Colors.white));
+
+  const HouseColor(this.label, this.deep, this.accent, this.light, this.band);
+  final String label;
+
+  /// Açık temada düğme zemini.
+  final Color deep;
+
+  /// Açık temada etiket ve bağlantı.
+  final Color accent;
+
+  /// Koyu temada düğme ve etiket.
+  final Color light;
+  final Band band;
+
+  /// Sunucudaki değer; bilinmeyen renk varsayılana düşer.
+  static HouseColor parse(String? v) => values.where((c) => c.name == v).firstOrNull ?? bordo;
+  String? get wire => this == bordo ? null : name;
+}
+
 /// Tema renk jetonları. Açık ve koyu tema aynı karakteri taşır.
 @immutable
 class EmuColors extends ThemeExtension<EmuColors> {
@@ -28,9 +58,28 @@ class EmuColors extends ThemeExtension<EmuColors> {
     required this.onButton,
     required this.danger,
     required this.success,
+    this.strong = Brand.burgundy,
+    this.band = Band.burgundy,
   });
 
   final Color page, surface, panel, ink, muted, label, line, button, onButton, danger, success;
+
+  /// Yuva renginin dolu zemini (adım numarası, mikrofon) ve bant kartı.
+  final Color strong;
+  final Band band;
+
+  static EmuColors of(Brightness b, HouseColor h) {
+    final dark = b == Brightness.dark;
+    final c = dark ? EmuColors.dark : light;
+    return EmuColors(
+      page: c.page, surface: c.surface, panel: c.panel, ink: c.ink, muted: c.muted, line: c.line, danger: c.danger, success: c.success,
+      label: dark ? h.light : h.accent,
+      button: dark ? h.light : h.deep,
+      onButton: dark ? (h == HouseColor.bordo ? Brand.burgundyDeep : h.deep) : (h == HouseColor.bordo ? Brand.cream : Colors.white),
+      strong: dark ? h.band.top : h.deep,
+      band: h.band,
+    );
+  }
 
   static const light = EmuColors(
     page: Color(0xFFFBF7F2),
@@ -72,6 +121,7 @@ class EmuColors extends ThemeExtension<EmuColors> {
       ink: l(ink, other.ink), muted: l(muted, other.muted), label: l(label, other.label),
       line: l(line, other.line), button: l(button, other.button), onButton: l(onButton, other.onButton),
       danger: l(danger, other.danger), success: l(success, other.success),
+      strong: l(strong, other.strong), band: t < 0.5 ? band : other.band,
     );
   }
 }
@@ -97,11 +147,11 @@ const _sans = 'Figtree';
 const _display = 'InterTight';
 const mono = 'PlexMono';
 
-ThemeData buildTheme(Brightness brightness) {
+ThemeData buildTheme(Brightness brightness, [HouseColor house = HouseColor.bordo]) {
   final dark = brightness == Brightness.dark;
-  final c = dark ? EmuColors.dark : EmuColors.light;
+  final c = EmuColors.of(brightness, house);
   final scheme = ColorScheme.fromSeed(
-    seedColor: Brand.burgundy,
+    seedColor: house.deep,
     brightness: brightness,
   ).copyWith(
     primary: c.button,
@@ -180,7 +230,7 @@ ThemeData buildTheme(Brightness brightness) {
     ),
     chipTheme: ChipThemeData(
       backgroundColor: c.panel,
-      selectedColor: dark ? Brand.gold : Brand.burgundy,
+      selectedColor: c.button,
       labelStyle: TextStyle(fontFamily: _sans, fontWeight: FontWeight.w600, color: c.ink),
       secondaryLabelStyle: TextStyle(fontFamily: _sans, fontWeight: FontWeight.w700, color: c.onButton),
       side: BorderSide.none,
@@ -191,7 +241,7 @@ ThemeData buildTheme(Brightness brightness) {
     listTileTheme: ListTileThemeData(iconColor: c.muted, minVerticalPadding: 10),
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
-      backgroundColor: dark ? c.panel : Brand.burgundyDeep,
+      backgroundColor: dark ? c.panel : c.strong,
       contentTextStyle: TextStyle(fontFamily: _sans, color: dark ? c.ink : Brand.cream),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
     ),

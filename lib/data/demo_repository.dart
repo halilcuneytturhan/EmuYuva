@@ -94,7 +94,10 @@ class DemoRepository implements YuvaRepository {
   Future<void> updateProfile({String? displayName, String? activeHouseholdId}) async {}
   @override
   Future<List<Household>> myHouseholds() async =>
-      [const Household(id: householdId, name: 'Örnek Yuva', timezone: 'Europe/Istanbul', ownerId: me, myRole: MemberRole.owner)];
+      [Household(id: householdId, name: 'Örnek Yuva', timezone: 'Europe/Istanbul', ownerId: me, myRole: MemberRole.owner, color: _color)];
+  String? _color;
+  @override
+  Future<void> setHouseholdColor(String householdId, String? color) async => _color = color;
   @override
   Future<String> createHousehold(String name, String timezone) async => _noDemo();
   @override
@@ -255,6 +258,28 @@ class DemoRepository implements YuvaRepository {
   Future<void> setTaskStatus(String occurrenceId, TaskStatus status) async {
     if (status == TaskStatus.done) return completeTask(occurrenceId);
     _tasks[occurrenceId] = _tasks[occurrenceId]!.copyWith(status: status);
+  }
+
+  @override
+  Future<List<DoneTask>> doneInMonth(String householdId, DateTime month) async {
+    final now = DateTime.now();
+    final ago = (now.year - month.year) * 12 + now.month - month.month;
+    if (ago > 2) return const [];
+    List<DoneTask> times(String who, String title, int n) => [for (var i = 0; i < n; i++) (userId: who, title: title)];
+    return [
+      ...times(elif, 'Bitkileri sula', 4 - ago), ...times(elif, 'Yemek yap', 9 - 2 * ago), ...times(elif, 'Faturaları öde', 1),
+      ...times(me, "Pamuk'u besle", 8 - ago), ...times(me, 'Market', 3),
+      ...times(can, 'Çöpleri çıkar', 6 - ago), ...times(can, 'Bulaşık', 2),
+      if (ago == 0) for (final t in _tasks.values) if (t.status == TaskStatus.done) (userId: me, title: t.series.title),
+    ];
+  }
+
+  @override
+  Future<void> setTaskOrder(String householdId, List<String> seriesIds) async {
+    _tasks.updateAll((_, t) {
+      final i = seriesIds.indexOf(t.series.id);
+      return i < 0 ? t : t.copyWith(series: t.series.withOrder(i + 1));
+    });
   }
 
   @override

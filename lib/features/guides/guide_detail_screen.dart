@@ -9,6 +9,7 @@ import '../../core/turkish.dart';
 import '../../core/widgets.dart';
 import '../../data/models.dart';
 import '../../data/supabase_repository.dart';
+import '../ads/ads.dart';
 import 'templates.dart';
 
 final _attachmentsProvider = FutureProvider.autoDispose.family<List<Attachment>, String>((ref, id) => ref.watch(repoProvider).attachments(id));
@@ -120,6 +121,8 @@ class _Body extends ConsumerWidget {
       ),
       const SizedBox(height: 10),
       OutlinedButton.icon(icon: const Icon(Icons.add_task_rounded), label: const Text('Bu rehberle iş oluştur'), onPressed: () => context.push('/task/new?guide=${g.id}')),
+      // Banner 320 birim; kenar boşluğuyla sığmayan dar ekranda gösterilmez.
+      if (MediaQuery.sizeOf(context).width >= 320 + 2 * kSide) const AdBanner(),
     ]);
   }
 }
@@ -140,8 +143,10 @@ class _StepRow extends StatelessWidget {
   final String text;
 
   @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(bottom: 12),
+  Widget build(BuildContext context) {
+    final (:question, :answer) = splitStep(text);
+    return Padding(
+        padding: const EdgeInsets.only(bottom: 14),
         child: Semantics(
           label: 'Adım ${index + 1}: $text',
           excludeSemantics: true,
@@ -149,14 +154,19 @@ class _StepRow extends StatelessWidget {
             Container(
               width: 30, height: 30,
               alignment: Alignment.center,
-              decoration: const BoxDecoration(shape: BoxShape.circle, color: Brand.burgundy),
+              decoration: BoxDecoration(shape: BoxShape.circle, color: context.c.strong),
               child: Text('${index + 1}', style: const TextStyle(color: Brand.cream, fontWeight: FontWeight.w800)),
             ),
             const SizedBox(width: 12),
-            Expanded(child: Padding(padding: const EdgeInsets.only(top: 4), child: Text(text, style: context.t.bodyLarge))),
+            Expanded(child: Padding(padding: const EdgeInsets.only(top: 4), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              if (question != null) Text(question, style: context.t.titleMedium),
+              if (question != null && answer.isNotEmpty) const SizedBox(height: 3),
+              if (answer.isNotEmpty) Text(answer, style: context.t.bodyLarge),
+            ]))),
           ]),
         ),
       );
+  }
 }
 
 class _AttachmentChip extends ConsumerWidget {

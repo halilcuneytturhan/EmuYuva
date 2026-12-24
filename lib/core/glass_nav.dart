@@ -40,7 +40,7 @@ class GlassNavBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final fg = dark ? Colors.white : const Color(0xFF1E0A12);
-    final pill = dark ? Colors.white.withValues(alpha: 0.13) : Brand.burgundy.withValues(alpha: 0.08);
+    final pill = dark ? Colors.white.withValues(alpha: 0.13) : context.c.strong.withValues(alpha: 0.08);
     final radius = BorderRadius.circular(barHeight / 2);
     // Büyük yazı ayarında da çubuk sabit yükseklikte kalır (ikonlar ölçeklenmez).
     return MediaQuery.withNoTextScaling(
@@ -107,7 +107,7 @@ class GlassNavBar extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 10),
-            _AddButton(onTap: onAdd, label: addLabel, dark: dark),
+            _AddButton(onTap: onAdd, label: addLabel),
           ]),
         ),
       ),
@@ -147,10 +147,9 @@ class _NavButton extends StatelessWidget {
 }
 
 class _AddButton extends StatelessWidget {
-  const _AddButton({required this.onTap, required this.label, required this.dark});
+  const _AddButton({required this.onTap, required this.label});
   final VoidCallback onTap;
   final String label;
-  final bool dark;
 
   @override
   Widget build(BuildContext context) => Semantics(
@@ -167,10 +166,9 @@ class _AddButton extends StatelessWidget {
             child: Ink(
               width: GlassNavBar.barHeight,
               height: GlassNavBar.barHeight,
-              decoration: BoxDecoration(
+              decoration: const BoxDecoration(
                 shape: BoxShape.circle,
-                gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFF6C24E), Brand.goldDeep]),
-                boxShadow: [BoxShadow(color: Brand.gold.withValues(alpha: dark ? 0.25 : 0.45), blurRadius: 18, offset: const Offset(0, 6))],
+                gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFF6C24E), Brand.goldDeep]),
               ),
               child: const Icon(Icons.add_rounded, size: 32, color: Brand.burgundyDeep),
             ),

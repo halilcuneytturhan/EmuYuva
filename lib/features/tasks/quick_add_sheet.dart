@@ -6,8 +6,10 @@ import 'package:go_router/go_router.dart';
 import '../../app/providers.dart';
 import '../../app/theme.dart';
 import '../../core/errors.dart';
+import '../../core/turkish.dart';
 import '../../core/widgets.dart';
 import '../../data/models.dart';
+import '../family/invite_sheet.dart';
 
 /// Hazır işler: yazı yazmadan, tek dokunuşla seçilir.
 const quickTasks = <(IconData, String)>[
@@ -45,23 +47,25 @@ TaskSeries quickSeries(String title, QuickWhen when, String? assigneeId, DateTim
 
 /// "+" düğmesi: işe dokun, eklendi. Kişi ve zaman hazır gelir (ben, bugün);
 /// yanlış dokunuş bildirimdeki "Geri al" ile silinir.
-Future<void> showAddSheet(BuildContext context) => showModalBottomSheet<void>(
+/// [assigneeId] verilirse pencere o kişi seçili açılır (Ailem > Görev ver).
+Future<void> showAddSheet(BuildContext context, {String? assigneeId}) => showModalBottomSheet<void>(
       context: context,
       useRootNavigator: true,
       useSafeArea: true,
       isScrollControlled: true,
-      builder: (_) => const _QuickAddSheet(),
+      builder: (_) => _QuickAddSheet(assigneeId: assigneeId),
     );
 
 class _QuickAddSheet extends ConsumerStatefulWidget {
-  const _QuickAddSheet();
+  const _QuickAddSheet({this.assigneeId});
+  final String? assigneeId;
   @override
   ConsumerState<_QuickAddSheet> createState() => _QuickAddSheetState();
 }
 
 class _QuickAddSheetState extends ConsumerState<_QuickAddSheet> {
   final _title = TextEditingController();
-  late String? _who = ref.read(repoProvider).currentUserId;
+  late String? _who = widget.assigneeId ?? ref.read(repoProvider).currentUserId;
   QuickWhen _when = QuickWhen.today;
   bool _busy = false;
 
@@ -78,6 +82,7 @@ class _QuickAddSheetState extends ConsumerState<_QuickAddSheet> {
     final series = quickSeries(title, _when, _who, DateTime.now());
     final repo = ref.read(repoProvider);
     final container = ProviderScope.containerOf(context, listen: false);
+    final who = (ref.read(membersProvider(householdId)).value ?? const <Member>[]).where((m) => m.userId == _who && _who != repo.currentUserId).firstOrNull;
     final messenger = ScaffoldMessenger.of(context);
     try {
       final id = await repo.createTask(householdId, series);
@@ -87,7 +92,7 @@ class _QuickAddSheetState extends ConsumerState<_QuickAddSheet> {
         ..showSnackBar(SnackBar(
           persist: false,
           duration: const Duration(seconds: 5),
-          content: Text('${series.title} eklendi · ${_when.label}'),
+          content: Text('${series.title} eklendi · ${who == null ? '' : '${who.name} · '}${_when.label}'),
           action: SnackBarAction(
             label: 'Geri al',
             textColor: Brand.gold,
@@ -139,19 +144,21 @@ class _QuickAddSheetState extends ConsumerState<_QuickAddSheet> {
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(kSide, 0, kSide, 12),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Semantics(header: true, child: Text('İşe dokun, eklensin', style: context.t.headlineSmall)),
-            const SizedBox(height: 14),
-            if (members.length > 1) ...[
-              Wrap(spacing: 8, children: [
-                for (final m in members)
-                  ChoiceChip(label: Text(m.userId == me ? 'Ben' : m.name), selected: _who == m.userId, onSelected: (_) => setState(() => _who = m.userId)),
-              ]),
-              const SizedBox(height: 4),
-            ],
+            Semantics(header: true, child: Text('Yeni iş', style: context.t.headlineSmall)),
+            const _SheetLabel('Kim yapacak?'),
+            Wrap(spacing: 4, runSpacing: 10, children: [
+              for (final m in members)
+                _Person(label: m.userId == me ? 'Ben' : m.name, avatar: Avatar(m.name, size: 52), selected: _who == m.userId, onTap: () => setState(() => _who = m.userId)),
+              if (members.length > 1)
+                _Person(label: 'Kim isterse', icon: Icons.groups_outlined, selected: _who == null, onTap: () => setState(() => _who = null))
+              else if (h.canManage)
+                _Person(label: 'Aileni davet et', icon: Icons.person_add_alt_1_rounded, onTap: () => showInviteSheet(context, ref, h.id, myRole: h.myRole)),
+            ]),
+            const _SheetLabel('Ne zaman?'),
             Wrap(spacing: 8, children: [
               for (final w in QuickWhen.values) ChoiceChip(label: Text(w.label), selected: _when == w, onSelected: (_) => setState(() => _when = w)),
             ]),
-            const SizedBox(height: 14),
+            const _SheetLabel('Hangi iş?'),
             for (var i = 0; i < quickTasks.length; i += 2)
               Padding(
                 padding: const EdgeInsets.only(bottom: 10),
@@ -191,6 +198,57 @@ class _QuickAddSheetState extends ConsumerState<_QuickAddSheet> {
   }
 }
 
+class _SheetLabel extends StatelessWidget {
+  const _SheetLabel(this.text);
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(top: 18, bottom: 10),
+        child: Semantics(header: true, child: Text(trUpper(text), style: context.t.labelMedium)),
+      );
+}
+
+/// İşi kimin yapacağı: baş harf ya da simge, altında adı; seçili olan altın halkalı.
+class _Person extends StatelessWidget {
+  const _Person({required this.label, required this.onTap, this.avatar, this.icon, this.selected = false});
+  final String label;
+  final Widget? avatar;
+  final IconData? icon;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        button: true,
+        selected: selected,
+        label: label,
+        excludeSemantics: true,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: onTap,
+          child: SizedBox(
+            width: 78,
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Container(
+                padding: const EdgeInsets.all(3),
+                decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: selected ? Brand.gold : Colors.transparent, width: 3)),
+                child: avatar ??
+                    Container(
+                      width: 52,
+                      height: 52,
+                      decoration: BoxDecoration(shape: BoxShape.circle, color: context.c.panel),
+                      child: Icon(icon, color: context.c.muted),
+                    ),
+              ),
+              const SizedBox(height: 4),
+              Text(label, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: context.t.bodySmall?.copyWith(color: context.c.ink, fontWeight: selected ? FontWeight.w800 : FontWeight.w600)),
+            ]),
+          ),
+        ),
+      );
+}
+
 /// Büyük, tek dokunuşluk hazır iş düğmesi.
 class _TaskButton extends StatelessWidget {
   const _TaskButton(this.task, {required this.onTap});
@@ -201,8 +259,8 @@ class _TaskButton extends StatelessWidget {
   Widget build(BuildContext context) => Semantics(
         button: true,
         child: Material(
-          color: context.c.panel,
-          borderRadius: BorderRadius.circular(18),
+          color: context.c.surface,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: BorderSide(color: context.c.line)),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: onTap,

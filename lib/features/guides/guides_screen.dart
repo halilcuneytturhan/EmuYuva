@@ -47,7 +47,6 @@ class _GuidesScreenState extends ConsumerState<GuidesScreen> {
         builder: (h) {
           if (h == null) return const LoadingView();
           final guides = ref.watch(_archived ? archivedGuidesProvider(h.id) : guidesProvider(h.id));
-          final members = ref.watch(membersProvider(h.id)).value ?? const [];
           return RefreshIndicator(
             onRefresh: () async {
               ref.invalidate(guidesProvider(h.id));
@@ -119,10 +118,11 @@ class _GuidesScreenState extends ConsumerState<GuidesScreen> {
                       return [const SliverFillRemaining(hasScrollBody: false, child: StateView(icon: Icons.search_off_rounded, title: 'Sonuç yok', body: 'Farklı bir kelime ya da filtre dene.'))];
                     }
                     return [
+                      const SliverToBoxAdapter(child: SizedBox(height: 14)),
                       SliverList.separated(
                         itemCount: list.length,
-                        separatorBuilder: (_, _) => const Divider(indent: kSide, endIndent: kSide),
-                        itemBuilder: (context, i) => _GuideTile(guide: list[i], members: members, onTag: (t) => setState(() => _tag = t)),
+                        separatorBuilder: (_, _) => const SizedBox(height: 10),
+                        itemBuilder: (context, i) => _GuideTile(guide: list[i], onTag: (t) => setState(() => _tag = t)),
                       ),
                     ];
                   }(),
@@ -139,39 +139,62 @@ class _GuidesScreenState extends ConsumerState<GuidesScreen> {
   }
 }
 
+/// Rehber kartı: türün simgesi, başlık, altında tür ve adım sayısı.
 class _GuideTile extends StatelessWidget {
-  const _GuideTile({required this.guide, required this.members, required this.onTag});
+  const _GuideTile({required this.guide, required this.onTag});
   final Guide guide;
-  final List<Member> members;
   final ValueChanged<String> onTag;
+
+  static const _gold = (Color(0xFFF2D9A0), Color(0xFF5B3A00));
+  static const _rose = (Color(0xFFF3CBD6), Color(0xFF7A1636));
+  static const _green = (Color(0xFFCFE3D7), Color(0xFF234F3B));
+
+  static (IconData, (Color, Color)) _look(String category) => switch (category) {
+        'konum' => (Icons.place_outlined, _green),
+        'cihaz' => (Icons.settings_remote_outlined, _gold),
+        'alisveris' => (Icons.shopping_basket_outlined, _gold),
+        'evcil' => (Icons.pets_outlined, _rose),
+        'rutin' => (Icons.event_repeat_outlined, _green),
+        'destek' => (Icons.volunteer_activism_outlined, _rose),
+        'iletisim' => (Icons.contact_phone_outlined, _green),
+        _ => (Icons.menu_book_outlined, _gold),
+      };
 
   @override
   Widget build(BuildContext context) {
-    final editor = members.where((m) => m.userId == guide.updatedBy).map((m) => m.name).firstOrNull;
+    final (icon, (bg, fg)) = _look(guide.category);
     final vis = switch (guide.visibility) { GuideVisibility.private => Icons.lock_outline_rounded, GuideVisibility.selected => Icons.group_outlined, GuideVisibility.household => null };
-    return ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: kSide, vertical: 4),
-      leading: Container(
-        width: 44, height: 44,
-        decoration: BoxDecoration(color: guide.pinned ? Brand.gold.withValues(alpha: 0.25) : context.c.panel, borderRadius: BorderRadius.circular(14)),
-        child: Icon(guide.pinned ? Icons.push_pin_rounded : Icons.menu_book_outlined, color: context.c.label, semanticLabel: guide.pinned ? 'Sabitlenmiş' : null),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: kSide),
+      child: Panel(
+        padding: const EdgeInsets.all(14),
+        onTap: () => context.push('/guides/${guide.id}'),
+        child: Row(children: [
+          Container(
+            width: 50,
+            height: 50,
+            decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(15)),
+            child: Icon(icon, size: 26, color: fg),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(guide.title, style: context.t.titleMedium?.copyWith(height: 1.25), maxLines: 2, overflow: TextOverflow.ellipsis),
+              const SizedBox(height: 5),
+              Text('${guideCategories[guide.category] ?? 'Genel'} · ${guide.steps.length} adım', style: context.t.bodySmall),
+              if (guide.tags.isNotEmpty)
+                Wrap(spacing: 10, children: [
+                  for (final t in guide.tags.take(3))
+                    InkWell(onTap: () => onTag(t), child: Padding(padding: const EdgeInsets.only(top: 6), child: Text('#$t', style: context.t.bodySmall?.copyWith(color: context.c.label)))),
+                ]),
+            ]),
+          ),
+          if (vis != null) ...[const SizedBox(width: 8), Icon(vis, size: 18, color: context.c.muted, semanticLabel: guide.visibility == GuideVisibility.private ? 'Sadece sen' : 'Seçili üyeler')],
+          if (guide.pinned) ...[const SizedBox(width: 8), const Icon(Icons.push_pin_rounded, size: 18, color: Brand.goldDeep, semanticLabel: 'Sabitlenmiş')],
+          const SizedBox(width: 4),
+          Icon(Icons.chevron_right_rounded, color: context.c.muted),
+        ]),
       ),
-      title: Row(children: [
-        Flexible(child: Text(guide.title, style: context.t.titleSmall, maxLines: 2, overflow: TextOverflow.ellipsis)),
-        if (vis != null) ...[const SizedBox(width: 6), Icon(vis, size: 16, color: context.c.muted, semanticLabel: guide.visibility == GuideVisibility.private ? 'Sadece sen' : 'Seçili üyeler')],
-      ]),
-      subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(
-          [guideCategories[guide.category] ?? 'Genel', '${guide.steps.length} adım', if (guide.updatedAt != null) [?editor, trRelative(guide.updatedAt!, DateTime.now())].join(', ')].join(' · '),
-          style: context.t.bodySmall,
-        ),
-        if (guide.tags.isNotEmpty)
-          Wrap(spacing: 6, children: [
-            for (final t in guide.tags.take(3))
-              InkWell(onTap: () => onTag(t), child: Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: Text('#$t', style: context.t.bodySmall?.copyWith(color: context.c.label)))),
-          ]),
-      ]),
-      onTap: () => context.push('/guides/${guide.id}'),
     );
   }
 }

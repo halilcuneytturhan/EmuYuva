@@ -39,7 +39,9 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
   final _contactName = TextEditingController();
   final _contactPhone = TextEditingController();
   final _tags = TextEditingController();
-  final List<TextEditingController> _steps = [];
+  final List<_Step> _steps = [];
+  final _scroll = ScrollController();
+  String? _templateTitle;
   List<String> _openQuestions = [];
   String _category = 'genel';
   GuideVisibility _visibility = GuideVisibility.household;
@@ -59,7 +61,7 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
     } else if (widget.template == 'pick') {
       WidgetsBinding.instance.addPostFrameCallback((_) => _pickTemplate());
     }
-    if (_steps.isEmpty) _steps.add(TextEditingController());
+    if (_steps.isEmpty) _steps.add(_Step());
   }
 
   void _applyDraft(Map<String, dynamic> d) {
@@ -68,7 +70,7 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
     _category = guideCategories.containsKey(d['category']) ? d['category'] : 'genel';
     _steps
       ..clear()
-      ..addAll([for (final s in List<String>.from(d['steps'] ?? const [])) TextEditingController(text: s)]);
+      ..addAll([for (final s in List<String>.from(d['steps'] ?? const [])) _Step(answer: s)]);
     _openQuestions = List<String>.from(d['open_questions'] ?? const []);
     _dirty = true;
   }
@@ -104,8 +106,8 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
     }
     _steps
       ..clear()
-      ..addAll([for (final s in g.steps) TextEditingController(text: s)]);
-    if (_steps.isEmpty) _steps.add(TextEditingController());
+      ..addAll([for (final s in g.steps) _Step.parse(s)]);
+    if (_steps.isEmpty) _steps.add(_Step());
   }
 
   Future<void> _pickTemplate() async {
@@ -141,16 +143,21 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
       }
       _steps
         ..clear()
-        ..addAll([for (final s in t.steps) TextEditingController(text: '$s ')]);
+        ..addAll([for (final q in t.steps) _Step(question: q)]);
+      _templateTitle = t.title;
       _dirty = true;
     });
   }
 
   @override
   void dispose() {
-    for (final c in [_title, _summary, _location, _contactName, _contactPhone, _tags, ..._steps]) {
+    for (final c in [_title, _summary, _location, _contactName, _contactPhone, _tags]) {
       c.dispose();
     }
+    for (final s in _steps) {
+      s.dispose();
+    }
+    _scroll.dispose();
     super.dispose();
   }
 
@@ -161,8 +168,8 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
     summary: _summary.text.trim(),
     category: _category,
     steps: [
-      for (final c in _steps)
-        if (c.text.trim().isNotEmpty) c.text.trim(),
+      for (final s in _steps)
+        if (s.text.isNotEmpty) s.text,
     ],
     locationHint: _location.text.trim(),
     contactName: _contactName.text.trim(),
@@ -175,7 +182,11 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
   );
 
   Future<void> _save(String householdId, {int? forceVersion}) async {
-    if (!_form.currentState!.validate()) return;
+    if (!_form.currentState!.validate()) {
+      // Kaydet hep altta durur; eksik başlık yukarıda kalmış olabilir.
+      await _scroll.animateTo(0, duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
+      return;
+    }
     final g = _build(householdId);
     if (looksSensitive('${g.title} ${g.summary} ${g.steps.join(' ')}') && forceVersion == null) {
       final go = await confirm(
@@ -332,15 +343,16 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
       },
       child: Scaffold(
         appBar: AppBar(
-          title: Text(_original == null ? 'Yeni rehber' : 'Rehberi düzenle'),
+          title: Text(_original != null ? 'Rehberi düzenle' : _templateTitle ?? 'Yeni rehber'),
           actions: [if (_original == null) TextButton(onPressed: _pickTemplate, child: const Text('Şablon'))],
         ),
         body: Form(
           key: _form,
           onChanged: () => _dirty = true,
-          child: ListView(
-            padding: EdgeInsets.fromLTRB(kSide, 0, kSide, 32 + MediaQuery.viewInsetsOf(context).bottom),
-            children: [
+          child: SingleChildScrollView(
+            controller: _scroll,
+            padding: const EdgeInsets.fromLTRB(kSide, 0, kSide, 32),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               if (_openQuestions.isNotEmpty) ...[
                 BandCard(
                   band: Band.gold,
@@ -363,63 +375,39 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
                 ),
                 const SizedBox(height: 16),
               ],
+              const SectionLabelInline('Başlık'),
               TextFormField(
                 controller: _title,
                 maxLength: 120,
                 textCapitalization: TextCapitalization.sentences,
-                decoration: const InputDecoration(labelText: 'Başlık', hintText: 'Örn. Kombi basıncı düşerse'),
+                decoration: const InputDecoration(hintText: 'Örn. Kombi basıncı düşerse', counterText: ''),
                 validator: (v) => (v ?? '').trim().isEmpty ? 'Bir başlık yaz' : null,
               ),
               const SectionLabelInline('Adımlar'),
-              ReorderableListView(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                buildDefaultDragHandles: false,
-                onReorderItem: (a, b) => setState(() {
-                  _steps.insert(b, _steps.removeAt(a));
-                  _dirty = true;
-                }),
-                children: [
-                  for (var i = 0; i < _steps.length; i++)
-                    Padding(
-                      key: ObjectKey(_steps[i]),
-                      padding: const EdgeInsets.only(bottom: 10),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          ReorderableDragStartListener(
-                            index: i,
-                            child: Semantics(
-                              label: 'Adım ${i + 1}, sürükleyerek taşı',
-                              child: const Padding(padding: EdgeInsets.fromLTRB(0, 14, 8, 0), child: Icon(Icons.drag_indicator_rounded)),
-                            ),
-                          ),
-                          Expanded(
-                            child: TextFormField(
-                              controller: _steps[i],
-                              minLines: 1,
-                              maxLines: 5,
-                              maxLength: 2000,
-                              textCapitalization: TextCapitalization.sentences,
-                              decoration: InputDecoration(labelText: 'Adım ${i + 1}', counterText: ''),
-                            ),
-                          ),
-                          IconButton(
-                            tooltip: 'Adım ${i + 1}\'i sil',
-                            icon: const Icon(Icons.remove_circle_outline_rounded),
-                            onPressed: _steps.length == 1 ? null : () => setState(() => _steps.removeAt(i).dispose()),
-                          ),
-                        ],
-                      ),
-                    ),
-                ],
+              Panel(
+                padding: const EdgeInsets.fromLTRB(14, 6, 14, 6),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  ReorderableListView(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    buildDefaultDragHandles: false,
+                    onReorderItem: (a, b) => setState(() {
+                      _steps.insert(b, _steps.removeAt(a));
+                      _dirty = true;
+                    }),
+                    children: [for (var i = 0; i < _steps.length; i++) _stepField(i)],
+                  ),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton.icon(icon: const Icon(Icons.add_rounded), label: const Text('Adım ekle'), onPressed: () => setState(() => _steps.add(_Step()))),
+                  ),
+                ]),
               ),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton.icon(icon: const Icon(Icons.add_rounded), label: const Text('Adım ekle'), onPressed: () => setState(() => _steps.add(TextEditingController()))),
-              ),
+              const SizedBox(height: 8),
               MoreOptions(
-                title: 'Daha fazla (fotoğraf, konum, kişi, etiket…)',
+                title: 'Ek bilgi ekle',
+                subtitle: 'Fotoğraf, konum, kişi, etiket',
+                icon: Icons.add_a_photo_outlined,
                 initiallyExpanded: _files.isNotEmpty || _summary.text.isNotEmpty || _location.text.isNotEmpty || _contactName.text.isNotEmpty || _contactPhone.text.isNotEmpty || _tags.text.isNotEmpty,
                 children: [
                   TextFormField(
@@ -479,19 +467,23 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
               if (!canChangeVisibility)
                 Text('Görünürlüğü yalnızca rehberi oluşturan kişi değiştirebilir.', style: context.t.bodySmall)
               else ...[
-                RadioGroup<GuideVisibility>(
-                  groupValue: _visibility,
-                  onChanged: (v) => setState(() {
-                    _visibility = v!;
-                    _dirty = true;
-                  }),
-                  child: const Column(
-                    children: [
-                      RadioListTile(contentPadding: EdgeInsets.zero, value: GuideVisibility.household, title: Text('Yuvadaki herkes')),
-                      RadioListTile(contentPadding: EdgeInsets.zero, value: GuideVisibility.private, title: Text('Sadece ben'), subtitle: Text('Yuva sahibi ve yöneticiler de göremez.')),
-                    ],
-                  ),
-                ),
+                Wrap(spacing: 8, children: [
+                  for (final (v, label) in [
+                    (GuideVisibility.household, 'Yuvadaki herkes'),
+                    (GuideVisibility.private, 'Sadece ben'),
+                    if (_original?.visibility == GuideVisibility.selected) (GuideVisibility.selected, 'Seçili kişiler'),
+                  ])
+                    ChoiceChip(
+                      label: Text(label),
+                      selected: _visibility == v,
+                      onSelected: (_) => setState(() {
+                        _visibility = v;
+                        _dirty = true;
+                      }),
+                    ),
+                ]),
+                if (_visibility == GuideVisibility.private)
+                  Padding(padding: const EdgeInsets.only(top: 6), child: Text('Yuva sahibi ve yöneticiler de göremez.', style: context.t.bodySmall)),
                 if (_visibility == GuideVisibility.selected)
                   for (final m in members)
                     CheckboxListTile(
@@ -501,12 +493,84 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
                       onChanged: (v) => setState(() => v! ? _sharedWith.add(m.userId) : _sharedWith.remove(m.userId)),
                     ),
               ],
-              const SizedBox(height: 28),
-              BusyButton(label: 'Kaydet', onPressed: () => _save(h.id)),
-            ],
+            ]),
+          ),
+        ),
+        bottomNavigationBar: DecoratedBox(
+          decoration: BoxDecoration(color: context.c.page, border: Border(top: BorderSide(color: context.c.line))),
+          child: SafeArea(
+            top: false,
+            minimum: const EdgeInsets.only(bottom: 12),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(kSide, 12, kSide, 0),
+              child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [BusyButton(label: 'Kaydet', onPressed: () => _save(h.id))]),
+            ),
           ),
         ),
       ),
     );
   }
+
+  /// Soru (ya da "Adım 1") üstte, cevap alanı altında tam genişlikte.
+  Widget _stepField(int i) {
+    final step = _steps[i];
+    return Padding(
+      key: ObjectKey(step),
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          Container(
+            width: 26,
+            height: 26,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(shape: BoxShape.circle, color: context.c.strong),
+            child: Text('${i + 1}', textScaler: TextScaler.noScaling, style: const TextStyle(color: Brand.cream, fontWeight: FontWeight.w800, fontSize: 13)),
+          ),
+          const SizedBox(width: 10),
+          Expanded(child: Text(step.question ?? 'Adım ${i + 1}', style: context.t.titleMedium)),
+          if (_steps.length > 1) ...[
+            IconButton(
+              tooltip: 'Adım ${i + 1}\'i sil',
+              visualDensity: VisualDensity.compact,
+              icon: Icon(Icons.close_rounded, size: 20, color: context.c.muted),
+              onPressed: () => setState(() {
+                _steps.removeAt(i).dispose();
+                _dirty = true;
+              }),
+            ),
+            ReorderableDragStartListener(
+              index: i,
+              child: Semantics(
+                label: 'Adım ${i + 1}, sürükleyerek taşı',
+                child: Padding(padding: const EdgeInsets.symmetric(vertical: 10), child: Icon(Icons.drag_indicator_rounded, size: 22, color: context.c.muted)),
+              ),
+            ),
+          ] else
+            const SizedBox(height: 42),
+        ]),
+        TextFormField(
+          controller: step.answer,
+          minLines: 1,
+          maxLines: 5,
+          maxLength: 1900, // soru ile birlikte sunucunun 2000 sınırını aşmasın
+          textCapitalization: TextCapitalization.sentences,
+          decoration: InputDecoration(hintText: step.question == null ? 'Ne yapılacağını yaz' : 'Cevabını yaz', counterText: ''),
+        ),
+      ]),
+    );
+  }
+}
+
+/// Formdaki adım: şablondan geldiyse sorusu sabittir, kullanıcı cevabı yazar.
+class _Step {
+  _Step({this.question, String answer = ''}) : answer = TextEditingController(text: answer);
+  factory _Step.parse(String saved) {
+    final (:question, :answer) = splitStep(saved);
+    return _Step(question: question, answer: answer);
+  }
+
+  final String? question;
+  final TextEditingController answer;
+  String get text => joinStep(question, answer.text);
+  void dispose() => answer.dispose();
 }

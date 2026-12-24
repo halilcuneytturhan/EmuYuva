@@ -258,7 +258,8 @@ class _TaskEditorScreenState extends ConsumerState<TaskEditorScreen> {
               ),
               const SizedBox(height: 8),
               MoreOptions(
-                title: 'Daha fazla seçenek (not, yedek kişi, hatırlatma…)',
+                title: 'Daha fazla seçenek',
+                subtitle: 'Not, yedek kişi, hatırlatma',
                 initiallyExpanded: widget.guideId != null || _original != null && (_desc.text.isNotEmpty || _backup != null || _guide != null || _remind != null),
                 children: [
                   TextFormField(

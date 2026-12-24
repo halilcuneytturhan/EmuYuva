@@ -24,6 +24,7 @@ import '../../services/purchases.dart';
 import '../ads/ads.dart';
 import '../auth/account.dart';
 import 'legal_texts.dart';
+import 'house_color_sheet.dart';
 
 final _profileProvider = FutureProvider.autoDispose<Profile>((ref) => ref.watch(repoProvider).myProfile());
 
@@ -49,6 +50,54 @@ Future<bool> signOut(BuildContext context, WidgetRef ref) async {
   return true;
 }
 
+/// Ayar satırlarını tek kartta toplar, aralarına ince çizgi koyar.
+class _Group extends StatelessWidget {
+  const _Group(this.tiles);
+  final List<Widget> tiles;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: kSide),
+        child: Panel(
+          padding: EdgeInsets.zero,
+          child: Column(children: [for (final (i, t) in tiles.indexed) ...[if (i > 0) const Divider(height: 1), t]]),
+        ),
+      );
+}
+
+/// Ayarların en üstündeki aile planı kartı.
+class _PlanCard extends StatelessWidget {
+  const _PlanCard({required this.family});
+  final bool family;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(kSide, 8, kSide, 0),
+        child: Container(
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(gradient: planGradient, borderRadius: BorderRadius.circular(24)),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Row(children: [
+              const Icon(Icons.workspace_premium_rounded, size: 30, color: Brand.burgundyDeep),
+              const SizedBox(width: 10),
+              Expanded(child: Text('EmuYuva Aile', style: context.t.headlineSmall?.copyWith(color: Brand.burgundyDeep))),
+            ]),
+            const SizedBox(height: 8),
+            Text(
+              family ? 'Aile planın etkin. Bütün yuva yararlanıyor.' : 'Bütün aile için reklamsız kullanım, aylık özet, yuvana özel renk${Platform.isIOS ? ' ve ana ekran widget\'ı' : ''}.',
+              style: const TextStyle(color: Brand.burgundyDeep, fontWeight: FontWeight.w600, fontSize: 15, height: 1.4),
+            ),
+            const SizedBox(height: 16),
+            FilledButton(
+              style: FilledButton.styleFrom(backgroundColor: Brand.burgundy, foregroundColor: Brand.cream),
+              onPressed: () => context.push('/settings/subscription'),
+              child: Text(family ? 'Planı gör' : 'Planı incele'),
+            ),
+          ]),
+        ),
+      );
+}
+
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
@@ -62,8 +111,8 @@ class SettingsScreen extends ConsumerWidget {
     final pending = ref.watch(pendingOpsProvider).value ?? const [];
 
     Widget tile(IconData icon, String title, {String? sub, VoidCallback? onTap, Color? color}) => ListTile(
-          contentPadding: const EdgeInsets.symmetric(horizontal: kSide),
-          leading: Icon(icon, color: color),
+          contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+          leading: Icon(icon, color: color ?? context.c.label),
           title: Text(title, style: color == null ? null : TextStyle(color: color)),
           subtitle: sub == null ? null : Text(sub),
           trailing: onTap == null ? null : const Icon(Icons.chevron_right_rounded),
@@ -73,53 +122,66 @@ class SettingsScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Profil ve ayarlar')),
       body: ListView(padding: const EdgeInsets.only(bottom: 40), children: [
+        if (h != null) _PlanCard(family: h.plan == 'family'),
         const SectionLabel('Profil'),
-        tile(Icons.person_outline_rounded, profile.value?.displayName ?? '…', sub: demo ? 'Örnek yuva' : account == null || account.guest ? 'Hesap kaydedilmedi' : account.email ?? 'Apple ile kaydedildi', onTap: demo ? null : () => _editName(context, ref, profile.value?.displayName ?? '')),
-        if (ref.watch(unsavedAccountProvider))
-          tile(Icons.verified_user_outlined, 'Yuvanı kaydet', sub: 'Telefonun değişirse kaybolmasın', color: context.c.label, onTap: () => context.push('/settings/save-account')),
+        _Group([
+          tile(Icons.person_outline_rounded, profile.value?.displayName ?? '…', sub: demo ? 'Örnek yuva' : account == null || account.guest ? 'Hesap kaydedilmedi' : account.email ?? 'Apple ile kaydedildi', onTap: demo ? null : () => _editName(context, ref, profile.value?.displayName ?? '')),
+          if (ref.watch(unsavedAccountProvider))
+            tile(Icons.verified_user_outlined, 'Yuvanı kaydet', sub: 'Telefonun değişirse kaybolmasın', color: context.c.label, onTap: () => context.push('/settings/save-account')),
+        ]),
         if (h != null) ...[
           const SectionLabel('Yuva'),
-          tile(Icons.cottage_outlined, h.name, sub: h.timezone, onTap: h.myRole == MemberRole.owner && !demo ? () => _renameHousehold(context, ref, h) : null),
-          tile(Icons.people_outline_rounded, 'Üye yönetimi', onTap: () => context.go('/family')),
-          tile(Icons.workspace_premium_outlined, 'Abonelik', sub: h.plan == 'family' ? 'EmuYuva Aile' : 'Ücretsiz', onTap: () => context.push('/settings/subscription')),
-          tile(Icons.delete_outline_rounded, 'Çöp kutusu', sub: 'Silinen rehberler 30 gün saklanır', onTap: () => context.push('/settings/trash')),
-          if (h.myRole == MemberRole.owner && !demo)
-            tile(Icons.delete_forever_outlined, 'Yuvayı sil', color: context.c.danger, onTap: () => _deleteHousehold(context, ref, h)),
+          _Group([
+            tile(Icons.cottage_outlined, h.name, sub: h.timezone, onTap: h.myRole == MemberRole.owner && !demo ? () => _renameHousehold(context, ref, h) : null),
+            if (h.canManage)
+              tile(Icons.palette_outlined, 'Yuva rengi', sub: familyFeatures(h, ref.watch(appModeProvider)) ? ref.watch(houseColorProvider).label : 'Aile planında', onTap: () => showHouseColorSheet(context)),
+            tile(Icons.people_outline_rounded, 'Üye yönetimi', onTap: () => context.go('/family')),
+            tile(Icons.delete_outline_rounded, 'Çöp kutusu', sub: 'Silinen rehberler 30 gün saklanır', onTap: () => context.push('/settings/trash')),
+            if (h.myRole == MemberRole.owner && !demo)
+              tile(Icons.delete_forever_outlined, 'Yuvayı sil', color: context.c.danger, onTap: () => _deleteHousehold(context, ref, h)),
+          ]),
         ],
         const SectionLabel('Uygulama'),
-        tile(Icons.notifications_none_rounded, 'Bildirimler', onTap: () => context.push('/settings/notifications')),
-        ListTile(
-          contentPadding: const EdgeInsets.symmetric(horizontal: kSide),
-          leading: const Icon(Icons.dark_mode_outlined),
-          title: const Text('Tema'),
-          subtitle: Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: SegmentedButton<ThemeMode>(
-              segments: const [
-                ButtonSegment(value: ThemeMode.system, label: Text('Sistem')),
-                ButtonSegment(value: ThemeMode.light, label: Text('Açık')),
-                ButtonSegment(value: ThemeMode.dark, label: Text('Koyu')),
-              ],
-              selected: {theme},
-              onSelectionChanged: (s) => ref.read(themeModeProvider.notifier).set(s.first),
+        _Group([
+          tile(Icons.notifications_none_rounded, 'Bildirimler', onTap: () => context.push('/settings/notifications')),
+          ListTile(
+            contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+            leading: const Icon(Icons.dark_mode_outlined),
+            title: const Text('Tema'),
+            subtitle: Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: SegmentedButton<ThemeMode>(
+                showSelectedIcon: false,
+                segments: const [
+                  ButtonSegment(value: ThemeMode.system, label: Text('Sistem')),
+                  ButtonSegment(value: ThemeMode.light, label: Text('Açık')),
+                  ButtonSegment(value: ThemeMode.dark, label: Text('Koyu')),
+                ],
+                selected: {theme},
+                onSelectionChanged: (s) => ref.read(themeModeProvider.notifier).set(s.first),
+              ),
             ),
           ),
-        ),
-        if (!demo) tile(Icons.sync_rounded, 'Senkronizasyon', sub: pending.isEmpty ? 'Her şey gönderildi' : '${pending.length} bekleyen işlem', onTap: () => context.push('/settings/sync')),
-        const SectionLabel('Verilerim'),
-        if (!demo) tile(Icons.download_outlined, 'Verilerimi dışa aktar', sub: 'Erişebildiğin kayıtlar, okunabilir JSON (ZIP)', onTap: () => _export(context, ref)),
-        tile(Icons.privacy_tip_outlined, 'Gizlilik metni', onTap: () => context.push('/legal/privacy')),
-        if (ref.watch(adPrivacyOptionsProvider).value ?? false)
-          tile(Icons.ads_click_rounded, 'Reklam gizlilik seçenekleri', onTap: () => ref.read(adsGatewayProvider)?.showPrivacyOptions()),
-        tile(Icons.description_outlined, 'Kullanım koşulları', onTap: () => context.push('/legal/terms')),
-        tile(Icons.support_agent_outlined, 'Destek', sub: AppConfig.supportEmail.isEmpty ? 'Destek adresi yayın öncesi eklenecek' : AppConfig.supportEmail,
-            onTap: AppConfig.supportEmail.isEmpty ? null : () => launchUrl(Uri(scheme: 'mailto', path: AppConfig.supportEmail, query: 'subject=EmuYuva destek'))),
+          if (!demo) tile(Icons.sync_rounded, 'Senkronizasyon', sub: pending.isEmpty ? 'Her şey gönderildi' : '${pending.length} bekleyen işlem', onTap: () => context.push('/settings/sync')),
+        ]),
+        const SectionLabel('Verilerim ve destek'),
+        _Group([
+          if (!demo) tile(Icons.download_outlined, 'Verilerimi dışa aktar', sub: 'Erişebildiğin kayıtlar, okunabilir JSON (ZIP)', onTap: () => _export(context, ref)),
+          tile(Icons.privacy_tip_outlined, 'Gizlilik metni', onTap: () => context.push('/legal/privacy')),
+          if (ref.watch(adPrivacyOptionsProvider).value ?? false)
+            tile(Icons.ads_click_rounded, 'Reklam gizlilik seçenekleri', onTap: () => ref.read(adsGatewayProvider)?.showPrivacyOptions()),
+          tile(Icons.description_outlined, 'Kullanım koşulları', onTap: () => context.push('/legal/terms')),
+          tile(Icons.support_agent_outlined, 'Destek', sub: AppConfig.supportEmail.isEmpty ? 'Destek adresi yayın öncesi eklenecek' : AppConfig.supportEmail,
+              onTap: AppConfig.supportEmail.isEmpty ? null : () => launchUrl(Uri(scheme: 'mailto', path: AppConfig.supportEmail, query: 'subject=EmuYuva destek'))),
+        ]),
         const SectionLabel('Hesap'),
-        tile(Icons.logout_rounded, demo ? 'Örnek yuvadan çık' : 'Oturumu kapat', onTap: () async {
-          final out = await signOut(context, ref);
-          if (out && context.mounted) context.go('/welcome');
-        }),
-        if (!demo) tile(Icons.person_remove_outlined, 'Hesabı sil', color: context.c.danger, onTap: () => context.push('/settings/delete-account')),
+        _Group([
+          tile(Icons.logout_rounded, demo ? 'Örnek yuvadan çık' : 'Oturumu kapat', onTap: () async {
+            final out = await signOut(context, ref);
+            if (out && context.mounted) context.go('/welcome');
+          }),
+          if (!demo) tile(Icons.person_remove_outlined, 'Hesabı sil', color: context.c.danger, onTap: () => context.push('/settings/delete-account')),
+        ]),
       ]),
     );
   }
@@ -461,6 +523,19 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
                       _PwFeature(Icons.mic_rounded, 'Sesle anlatma', '60 dk/ay'),
                       _PwFeature(Icons.auto_awesome_rounded, 'Yapay zekâ', '100/ay'),
                       _PwFeature(Icons.menu_book_rounded, 'Aktif rehber', '500'),
+                    ]),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: IntrinsicHeight(
+                    child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                      const _PwFeature(Icons.insights_rounded, 'Aylık özet', 'Kim ne yaptı', first: true),
+                      const _PwFeature(Icons.palette_rounded, 'Yuva rengi', '6 renk'),
+                      // Widget şimdilik yalnız iPhone'da var.
+                      if (Platform.isIOS) const _PwFeature(Icons.widgets_rounded, 'Widget', 'Ana ekranda'),
+                      const _PwFeature(Icons.cottage_rounded, 'Yuva sayısı', '3'),
                     ]),
                   ),
                 ),

@@ -63,7 +63,7 @@ class SupabaseRepository implements YuvaRepository {
         final plan = await client.rpc('household_plan', params: {'h': h['id']}) as String;
         list.add(Household.fromJson(h, role: MemberRole.values.byName(r['role']), plan: plan));
       }
-      await local.put(_uid, '_', 'households', [for (final h in list) {'id': h.id, 'name': h.name, 'timezone': h.timezone, 'owner_id': h.ownerId, 'role': h.myRole.name, 'plan': h.plan}]);
+      await local.put(_uid, '_', 'households', [for (final h in list) {'id': h.id, 'name': h.name, 'timezone': h.timezone, 'owner_id': h.ownerId, 'role': h.myRole.name, 'plan': h.plan, 'color': h.color}]);
       // Erişimi kalkmış yuvaların yerel verisini temizle
       final ids = list.map((h) => h.id).toSet();
       for (final cached in await local.cachedHouseholds(_uid)) {
@@ -89,6 +89,10 @@ class SupabaseRepository implements YuvaRepository {
   @override
   Future<void> renameHousehold(String householdId, String name) =>
       _run(() async => client.from('households').update({'name': name}).eq('id', householdId));
+
+  @override
+  Future<void> setHouseholdColor(String householdId, String? color) =>
+      _run(() async => client.from('households').update({'color': color}).eq('id', householdId));
 
   @override
   Future<void> deleteHousehold(String householdId) => _run(() async {
@@ -395,8 +399,29 @@ class SupabaseRepository implements YuvaRepository {
   }
 
   @override
-  Future<void> setTaskStatus(String occurrenceId, TaskStatus status) =>
-      _run(() async => client.rpc('set_occurrence_status', params: {'p_occurrence': occurrenceId, 'p_status': enumWire(status)}));
+  Future<void> setTaskStatus(String occurrenceId, TaskStatus status) => _run(() async {
+        // Tamamlama hâlâ sıradaysa sunucu bilmiyor; geri almak için sıradan çıkarmak yeter.
+        final queued = 'complete:$occurrenceId';
+        if (status == TaskStatus.open && (await local.pending(_uid)).any((o) => o.id == queued)) return local.removeOp(queued);
+        await client.rpc('set_occurrence_status', params: {'p_occurrence': occurrenceId, 'p_status': enumWire(status)});
+      });
+
+  @override
+  Future<List<DoneTask>> doneInMonth(String householdId, DateTime month) => _run(() async {
+        final rows = await client
+            .from('task_occurrences')
+            .select('completed_by, task_series(title)')
+            .eq('household_id', householdId)
+            .eq('status', 'done')
+            .gte('completed_at', DateTime(month.year, month.month).toUtc().toIso8601String())
+            .lt('completed_at', DateTime(month.year, month.month + 1).toUtc().toIso8601String())
+            .limit(1000);
+        return [for (final r in rows) (userId: r['completed_by'] as String?, title: r['task_series']['title'] as String)];
+      });
+
+  @override
+  Future<void> setTaskOrder(String householdId, List<String> seriesIds) =>
+      _run(() async => client.rpc('set_task_order', params: {'p_household': householdId, 'p_series': seriesIds}));
 
   /// Bekleyen işlemleri gönderir. Sonuç: gönderilen sayısı.
   Future<int> flushPending() async {

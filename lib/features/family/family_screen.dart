@@ -9,7 +9,9 @@ import '../../core/widgets.dart';
 import '../../data/models.dart';
 import '../ads/ads.dart';
 import '../home/home_screen.dart' show HeaderBar;
+import '../tasks/quick_add_sheet.dart';
 import 'invite_sheet.dart';
+import 'summary_screen.dart';
 
 String roleLabel(MemberRole r) => switch (r) { MemberRole.owner => 'Sahip', MemberRole.admin => 'Yönetici', MemberRole.member => 'Üye' };
 
@@ -27,7 +29,10 @@ class FamilyScreen extends ConsumerWidget {
           if (h == null) return const StateView(icon: Icons.cottage_outlined, title: 'Henüz yuvan yok');
           final members = ref.watch(membersProvider(h.id));
           return RefreshIndicator(
-            onRefresh: () async => ref.invalidate(membersProvider(h.id)),
+            onRefresh: () async {
+              ref.invalidate(membersProvider(h.id));
+              ref.invalidate(doneInMonthProvider);
+            },
             child: CustomScrollView(slivers: [
               const SliverToBoxAdapter(child: HeaderBar(title: 'Ailem')),
               SliverToBoxAdapter(
@@ -43,6 +48,7 @@ class FamilyScreen extends ConsumerWidget {
                       itemBuilder: (context, i) => _MemberTile(household: h, member: value[i], isMe: value[i].userId == ref.read(repoProvider).currentUserId),
                     ),
                     SliverToBoxAdapter(child: _PlanHint(householdId: h.id, count: value.length)),
+                    SliverToBoxAdapter(child: SummaryCard(household: h)),
                   ],
                 AsyncError(:final error) => [SliverFillRemaining(hasScrollBody: false, child: StateView.error(error, onRetry: () => ref.invalidate(membersProvider(h.id))))],
                 _ => [const SliverFillRemaining(hasScrollBody: false, child: LoadingView())],
@@ -87,12 +93,12 @@ class _MemberTile extends ConsumerWidget {
       leading: Avatar(member.name),
       title: Text(isMe ? '${member.name} (sen)' : member.name),
       subtitle: Text(roleLabel(member.role)),
-      trailing: canAct ? const Icon(Icons.more_horiz_rounded) : null,
-      onTap: canAct ? () => _actions(context, ref) : null,
+      trailing: canAct || !isMe ? const Icon(Icons.more_horiz_rounded) : null,
+      onTap: canAct || !isMe ? () => _actions(context, ref, canAct) : null,
     );
   }
 
-  Future<void> _actions(BuildContext context, WidgetRef ref) async {
+  Future<void> _actions(BuildContext context, WidgetRef ref, bool canAct) async {
     final repo = ref.read(repoProvider);
     final owner = household.myRole == MemberRole.owner;
     final choice = await showModalBottomSheet<String>(
@@ -100,10 +106,20 @@ class _MemberTile extends ConsumerWidget {
       useRootNavigator: true,
       builder: (c) => SafeArea(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
+          if (!isMe)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(kSide, 0, kSide, 10),
+              child: FilledButton.icon(
+                style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(54)),
+                icon: const Icon(Icons.add_task_rounded),
+                label: const Text('Görev ver'),
+                onPressed: () => Navigator.pop(c, 'assign'),
+              ),
+            ),
           if (owner && !isMe && member.role == MemberRole.member) ListTile(leading: const Icon(Icons.admin_panel_settings_outlined), title: const Text('Yönetici yap'), onTap: () => Navigator.pop(c, 'admin')),
           if (owner && !isMe && member.role == MemberRole.admin) ListTile(leading: const Icon(Icons.person_outline), title: const Text('Üye yap'), onTap: () => Navigator.pop(c, 'member')),
           if (owner && !isMe) ListTile(leading: const Icon(Icons.workspace_premium_outlined), title: const Text('Sahipliği devret'), onTap: () => Navigator.pop(c, 'transfer')),
-          if (!isMe) ListTile(leading: Icon(Icons.person_remove_outlined, color: c.c.danger), title: Text('Yuvadan çıkar', style: TextStyle(color: c.c.danger)), onTap: () => Navigator.pop(c, 'remove')),
+          if (!isMe && canAct) ListTile(leading: Icon(Icons.person_remove_outlined, color: c.c.danger), title: Text('Yuvadan çıkar', style: TextStyle(color: c.c.danger)), onTap: () => Navigator.pop(c, 'remove')),
           if (isMe && member.role != MemberRole.owner) ListTile(leading: Icon(Icons.logout_rounded, color: c.c.danger), title: Text('Yuvadan ayrıl', style: TextStyle(color: c.c.danger)), onTap: () => Navigator.pop(c, 'leave')),
           if (isMe && member.role == MemberRole.owner)
             const ListTile(leading: Icon(Icons.info_outline), title: Text('Sahip olarak ayrılmadan önce sahipliği başka bir üyeye devretmelisin.')),
@@ -111,6 +127,7 @@ class _MemberTile extends ConsumerWidget {
       ),
     );
     if (choice == null || !context.mounted) return;
+    if (choice == 'assign') return showAddSheet(context, assigneeId: member.userId);
     try {
       switch (choice) {
         case 'admin' || 'member':

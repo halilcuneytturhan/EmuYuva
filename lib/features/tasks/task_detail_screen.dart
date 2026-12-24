@@ -62,7 +62,7 @@ class TaskDetailScreen extends ConsumerWidget {
               const SizedBox(height: 14),
               switch (guide) {
                 AsyncData(:final value) => BandCard(
-                    band: Band.burgundy,
+                    band: context.c.band,
                     onTap: () => context.push('/guides/${value.id}'),
                     semanticLabel: 'Bağlı rehber: ${value.title}',
                     child: Row(children: [
@@ -101,7 +101,7 @@ class TaskDetailScreen extends ConsumerWidget {
                 label: 'Tamamlandı',
                 icon: Icons.check_rounded,
                 onPressed: () async {
-                  await completeTask(context, ref, t, h.id);
+                  await toggleTask(context, ref, t, h.id, done: true);
                   refresh();
                   if (context.mounted && context.canPop()) context.pop();
                 },

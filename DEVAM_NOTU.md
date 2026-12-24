@@ -1,4 +1,4 @@
-# EmuYuva: Devam Notu (son güncelleme: 2026-12-23)
+# EmuYuva: Devam Notu (son güncelleme: 2026-12-24)
 
 Başka bir hesap ya da yeni bir sohbet buradan devam etsin diye yazıldı. **Önce bu dosyayı oku.**
 Kodun yapısı için `README.md`, mağaza metinleri için `docs/store/`.
@@ -8,6 +8,15 @@ Kodun yapısı için `README.md`, mağaza metinleri için `docs/store/`.
 - **Hedef: 1.0'ı App Store'da yayınlamak.** Reklam ve abonelik 1.0'ın içinde, açık olacak (kullanıcı kararı, 22 Aralık). 1.1'e ertelemeyi önerme.
 - **Şu an:** 1.0 (build **108**), abonelik grubu ve iki abonelik 23 Aralık 21:10'da tek gönderimde **incelemeye gönderildi** (Waiting for Review). Onaylanınca kendiliğinden yayınlanır, yalnız Türkiye. 108'deki hesap silme düzeltmesi telefonda denenmedi.
 - **Kaldığımız yer:** 105'te "Yuvanı kaydet" çalışmadı: Supabase'de SMTP kapalı, sınır saatte 2 e-posta. Kullanıcının kararıyla (23 Aralık) e-posta ve şifre kaldırıldı, yerine **Apple ile devam et** geldi (hesapsız yuvayı Apple hesabına bağlar; giriş de yalnız Apple). Sıradaki: Apple'ın cevabı. Ekran kaydı (`Desktop\emuyuvavideo_kucuk.mp4`, 107'de çekildi) yüklendi; "Sesle anlat" kullanıcının kararıyla kayıtta yok, notta kısaca geçiyor. Geri yükleme de kayıtta yok.
+
+## 1b. 1.1 güncellemesi (24 Aralık, kod yazıldı)
+- Kod `main` için hazır; `pubspec.yaml` sürümü **1.1.0**. **1.0 reddedilir ve yeni 1.0 build'i gerekirse `535b3bc`'den alınır**, main'den değil.
+- Yapılanlar: açılış ve giriş düzeni, klavye kapanması, biten işin yerinde kalması, iş sıralama ("Bugün" kişisel ve telefonda, aile işleri ortak), "Kim yapacak?" ve Ailem > Görev ver, rehber kartları ve soru-cevap şablonları, Aile Planı düğmesi, rehber detayında banner, destek adresi `emutechn@gmail.com`.
+- Aile planına eklenenler: **aylık özet** (`/summary`), **yuva rengi** (6 renk, `HouseColor`), **iPhone ana ekran widget'ı** (`ios/YuvaWidget`, veri `lib/services/home_widget.dart`). Sıralama ve görev verme ücretsiz.
+- [ ] Canlıya uygulanacak (onayla): `20261224000001_task_order.sql`, `20261224000002_household_color.sql`. Yalnız ekleme yapar. Uygulanmadan ortak sıralama ve renk seçimi hata verir. Önce CI "database" yeşil olmalı.
+- [ ] Apple Developer: App Group `group.com.emuyuva.app`; App ID `com.emuyuva.app.widget`; ikisinde de App Groups açık; ana uygulamanın App Store profili yenilenir, widget için yeni App Store profili alınır (**aynı sertifikayla**). Codemagic'e iki profil de getirilir. Bunlar olmadan build imzada durur.
+- [ ] Widget'ın Swift kodu Windows'ta derlenemedi; ilk kez Codemagic'te derlenecek. Widget, uygulama açılınca tazelenir; başkasının eklediği iş uygulama açılana kadar görünmez.
+- [ ] App Store: 1.1 "Yenilikler" metni, açıklamaya yeni özellikler, yeni ekran görüntüleri.
 
 ## 2. Çalışma kuralları
 - Kullanıcıyla **Türkçe** konuş. Panel işlerini ekran ekran, tek tek anlat; ne yazacağını ve hangi düğmeye basacağını söyle.

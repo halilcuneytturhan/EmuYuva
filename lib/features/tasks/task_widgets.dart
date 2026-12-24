@@ -9,58 +9,181 @@ import '../../core/turkish.dart';
 import '../../core/widgets.dart';
 import '../../data/models.dart';
 import '../../data/recurrence.dart';
+import '../../data/task_order.dart';
 
-class TaskTile extends ConsumerWidget {
-  const TaskTile({super.key, required this.task, required this.householdId});
+/// İş kartı: solda tik, sağda kimin işi olduğu ve sürükleme tutamağı.
+/// Biten iş kaybolmaz; yeşil tik ve ince çizgiyle yerinde durur, tike yeniden
+/// dokununca geri açılır.
+class TaskTile extends ConsumerStatefulWidget {
+  const TaskTile({super.key, required this.task, required this.householdId, this.dragIndex});
   final TaskItem task;
   final String householdId;
 
+  /// Verilirse tutamak görünür.
+  final int? dragIndex;
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final members = ref.watch(membersProvider(householdId)).value ?? const [];
+  ConsumerState<TaskTile> createState() => _TaskTileState();
+}
+
+class _TaskTileState extends ConsumerState<TaskTile> {
+  bool? _pending; // sunucu yanıtı gelene kadar gösterilen durum
+
+  Future<void> _toggle(bool done) async {
+    if (_pending != null) return;
+    setState(() => _pending = !done);
+    await toggleTask(context, ref, widget.task, widget.householdId, done: !done);
+    if (mounted) setState(() => _pending = null);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final task = widget.task;
+    final members = ref.watch(membersProvider(widget.householdId)).value ?? const [];
+    final me = ref.watch(repoProvider).currentUserId;
     final who = members.where((m) => m.userId == task.assigneeId).map((m) => m.name).firstOrNull;
     final today = DateTime.now();
-    final overdue = task.isOverdue(today);
-    final done = task.status == TaskStatus.done;
+    final done = _pending ?? task.status == TaskStatus.done;
+    final overdue = !done && task.isOverdue(today);
     final sub = [
       trDayLabel(task.dueOn, today) + (task.series.dueTime != null ? ' ${task.series.dueTime}' : ''),
-      who ?? 'Sorumlu yok',
+      if (overdue) 'Gecikti',
+      if (task.assigneeId == null) 'Kim isterse' else if (task.assigneeId != me && who != null) who,
       if (task.series.recurrence != Recurrence.once) recurrenceLabel(task.series),
       if (task.pendingSync) 'Gönderilmeyi bekliyor',
     ].join(' · ');
-    return ListTile(
-      contentPadding: const EdgeInsets.only(left: 8, right: kSide),
-      leading: Semantics(
-        label: done ? 'Tamamlandı' : 'Tamamlandı olarak işaretle',
-        checked: done,
-        child: IconButton(
-          iconSize: 34,
-          icon: Icon(done ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded, color: done ? context.c.success : (overdue ? context.c.danger : context.c.muted)),
-          onPressed: done || task.status == TaskStatus.cancelled ? null : () => completeTask(context, ref, task, householdId),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(kSide, 0, kSide, 8),
+      child: Material(
+        color: context.c.surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: BorderSide(color: context.c.line)),
+        clipBehavior: Clip.antiAlias,
+        child: ListTile(
+          contentPadding: const EdgeInsets.only(left: 4, right: 6),
+          horizontalTitleGap: 6,
+          leading: Semantics(
+            label: done ? 'Tamamlandı, geri almak için dokun' : 'Tamamlandı olarak işaretle',
+            checked: done,
+            child: IconButton(
+              iconSize: 32,
+              icon: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 180),
+                child: Icon(done ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
+                    key: ValueKey(done), color: done ? context.c.success : (overdue ? context.c.danger : context.c.muted)),
+              ),
+              onPressed: task.status == TaskStatus.cancelled ? null : () => _toggle(done),
+            ),
+          ),
+          title: Text(
+            task.series.title,
+            style: context.t.titleMedium?.copyWith(
+              color: done ? context.c.muted : null,
+              decoration: done ? TextDecoration.lineThrough : null,
+              decorationColor: context.c.muted,
+              decorationThickness: 0.6,
+            ),
+          ),
+          subtitle: Text(sub, style: context.t.bodySmall?.copyWith(color: overdue ? context.c.danger : null)),
+          trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+            if (task.series.priority == 2 && !done) Semantics(label: 'Yüksek öncelik', child: const Icon(Icons.priority_high_rounded, size: 20, color: Brand.goldDeep)),
+            if (who != null) Avatar(who, size: 30),
+            if (widget.dragIndex != null)
+              ReorderableDragStartListener(
+                index: widget.dragIndex!,
+                child: Semantics(
+                  label: 'Sırayı değiştir',
+                  child: Padding(padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 12), child: Icon(Icons.drag_indicator_rounded, size: 22, color: context.c.muted.withValues(alpha: 0.6))),
+                ),
+              )
+            else
+              const SizedBox(width: 8),
+          ]),
+          onTap: () => context.push('/tasks/${task.id}'),
         ),
       ),
-      title: Text(task.series.title, style: context.t.titleMedium?.copyWith(decoration: done ? TextDecoration.lineThrough : null)),
-      subtitle: Text(sub, style: context.t.bodySmall?.copyWith(color: overdue ? context.c.danger : null)),
-      trailing: task.series.priority == 2 ? Semantics(label: 'Yüksek öncelik', child: const Icon(Icons.priority_high_rounded, color: Brand.goldDeep)) : null,
-      onTap: () => context.push('/tasks/${task.id}'),
     );
   }
 }
 
-Future<void> completeTask(BuildContext context, WidgetRef ref, TaskItem task, String householdId) async {
-  HapticFeedback.lightImpact();
-  try {
-    await ref.read(repoProvider).completeTask(task.id);
-    ref.invalidate(tasksProvider(householdId));
-    ref.invalidate(activityProvider(householdId));
-    if (context.mounted) {
-      final next = nextDue(task.series, task.dueOn);
-      showSnack(context, next == null ? 'İş tamamlandı' : 'Tamamlandı · Sonraki: ${trDate(next)}');
+/// Sürüklenerek sıralanan iş listesi. [personal]: sıra yalnız bu kişinindir;
+/// değilse bütün ailede değişir.
+class TaskListSliver extends ConsumerStatefulWidget {
+  const TaskListSliver({super.key, required this.tasks, required this.householdId, this.personal = false});
+  final List<TaskItem> tasks;
+  final String householdId;
+  final bool personal;
+
+  @override
+  ConsumerState<TaskListSliver> createState() => _TaskListSliverState();
+}
+
+class _TaskListSliverState extends ConsumerState<TaskListSliver> {
+  List<String>? _moved; // kaydedilene kadar bırakılan yerde dursun
+
+  List<TaskItem> get _shown {
+    final m = _moved;
+    if (m == null) return widget.tasks;
+    int at(TaskItem t) => m.contains(t.id) ? m.indexOf(t.id) : m.length;
+    return [...widget.tasks]..sort((a, b) => at(a).compareTo(at(b)));
+  }
+
+  Future<void> _reorder(int from, int to) async {
+    final list = _shown;
+    list.insert(to, list.removeAt(from));
+    setState(() => _moved = [for (final t in list) t.id]);
+    HapticFeedback.selectionClick();
+    final moved = [for (final t in list) t.series.id];
+    final h = widget.householdId;
+    try {
+      if (widget.personal) {
+        final current = ref.read(myTaskOrderProvider(h)).value ?? const <String>[];
+        await ref.read(myTaskOrderProvider(h).notifier).save(mergeOrder(current, moved));
+      } else {
+        final all = sortTasks((ref.read(tasksProvider(h)).value ?? widget.tasks).where((t) => t.status != TaskStatus.cancelled));
+        await ref.read(repoProvider).setTaskOrder(h, mergeOrder([for (final t in all) t.series.id], moved));
+        if (!mounted) return;
+        ref.invalidate(tasksProvider(h));
+        await ref.read(tasksProvider(h).future);
+      }
+    } catch (e) {
+      if (mounted) showError(context, e);
     }
+    if (mounted) setState(() => _moved = null);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final list = _shown;
+    final canDrag = list.length > 1 && _moved == null;
+    return SliverReorderableList(
+      itemCount: list.length,
+      onReorderItem: _reorder,
+      proxyDecorator: (child, _, _) => Material(type: MaterialType.transparency, child: child),
+      itemBuilder: (context, i) {
+        final tile = TaskTile(task: list[i], householdId: widget.householdId, dragIndex: list.length > 1 ? i : null);
+        // Tutamak hemen, kartın kalanı basılı tutunca sürüklenir.
+        return ReorderableDelayedDragStartListener(key: ValueKey(list[i].id), index: i, enabled: canDrag, child: tile);
+      },
+    );
+  }
+}
+
+/// İşi tamamlar ya da geri açar. Sonuç listede görünür; ayrıca bildirim çıkmaz.
+Future<void> toggleTask(BuildContext context, WidgetRef ref, TaskItem task, String householdId, {required bool done}) async {
+  HapticFeedback.lightImpact();
+  final container = ProviderScope.containerOf(context, listen: false);
+  final repo = ref.read(repoProvider);
+  try {
+    await (done ? repo.completeTask(task.id) : repo.setTaskStatus(task.id, TaskStatus.open));
+    container.invalidate(activityProvider(householdId));
+    container.invalidate(doneInMonthProvider);
   } catch (e) {
-    ref.invalidate(tasksProvider(householdId));
     if (context.mounted) showError(context, e);
   }
+  try {
+    container.invalidate(tasksProvider(householdId));
+    await container.read(tasksProvider(householdId).future);
+  } catch (_) {} // liste kendi hata durumunu gösterir
 }
 
 /// Gelen devir isteği kartı: kabul et / reddet.

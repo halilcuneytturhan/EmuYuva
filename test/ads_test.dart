@@ -62,6 +62,14 @@ void main() {
     });
   }
 
+  testWidgets('rehber detayının altında tek reklam vardır', (t) async {
+    await pump(t, _FakeAds(), route: '/guides', size: const Size(390, 2200));
+    await t.tap(find.text('Kombi basıncı düşerse'));
+    await t.pumpAndSettle();
+    expect(find.text('Bu bilgi güncel'), findsOneWidget);
+    expect(find.text('Reklam'), findsOneWidget);
+  });
+
   testWidgets('dar ekranda reklam taşmaz', (t) async {
     await pump(t, _FakeAds(), size: const Size(320, 1600));
     expect(find.text('Reklam'), findsOneWidget);

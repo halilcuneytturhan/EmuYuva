@@ -6,8 +6,8 @@ Kodun yapısı için `README.md`, mağaza metinleri için `docs/store/`.
 ## 1. Kısa özet
 - EmuYuva: ailelerin ev işlerini ve ev rehberlerini paylaştığı Flutter uygulaması. Paket kimliği `com.emuyuva.app`.
 - **Hedef: 1.0'ı App Store'da yayınlamak.** Reklam ve abonelik 1.0'ın içinde, açık olacak (kullanıcı kararı, 22 Aralık). 1.1'e ertelemeyi önerme.
-- **Şu an:** 107 TestFlight'ta; Apple ile kaydet, çıkış ve giriş, satın alma, hesap silme çalıştı (ekran kaydı, 23 Aralık). Hesap silmede ikinci dokunuş hata gösteriyordu, düzeltildi; **108** alınıyor. Uygulama incelemeye **gönderilmedi**.
-- **Kaldığımız yer:** 105'te "Yuvanı kaydet" çalışmadı: Supabase'de SMTP kapalı, sınır saatte 2 e-posta. Kullanıcının kararıyla (23 Aralık) e-posta ve şifre kaldırıldı, yerine **Apple ile devam et** geldi (hesapsız yuvayı Apple hesabına bağlar; giriş de yalnız Apple). Sıradaki: 108'i seç, ekran kaydını (`Desktop\emuyuvavideo_kucuk.mp4`) yükle, gönderim. Kayıtta "Sesle anlat" ve geri yükleme yok.
+- **Şu an:** 1.0 (build **108**), abonelik grubu ve iki abonelik 23 Aralık 21:10'da tek gönderimde **incelemeye gönderildi** (Waiting for Review). Onaylanınca kendiliğinden yayınlanır, yalnız Türkiye. 108'deki hesap silme düzeltmesi telefonda denenmedi.
+- **Kaldığımız yer:** 105'te "Yuvanı kaydet" çalışmadı: Supabase'de SMTP kapalı, sınır saatte 2 e-posta. Kullanıcının kararıyla (23 Aralık) e-posta ve şifre kaldırıldı, yerine **Apple ile devam et** geldi (hesapsız yuvayı Apple hesabına bağlar; giriş de yalnız Apple). Sıradaki: Apple'ın cevabı. Ekran kaydı (`Desktop\emuyuvavideo_kucuk.mp4`, 107'de çekildi) yüklendi; "Sesle anlat" kullanıcının kararıyla kayıtta yok, notta kısaca geçiyor. Geri yükleme de kayıtta yok.
 
 ## 2. Çalışma kuralları
 - Kullanıcıyla **Türkçe** konuş. Panel işlerini ekran ekran, tek tek anlat; ne yazacağını ve hangi düğmeye basacağını söyle.
@@ -82,7 +82,7 @@ Kodun yapısı için `README.md`, mağaza metinleri için `docs/store/`.
 
 **D. Ekran kaydı (kullanıcı, denemeler hatasız bitince, gönderilecek sürümde)**
 - [ ] Gerçek iPhone'da tek parça: açılış, yuva kurma, iş ekle/tamamla, rehber, Ailem ve davet, sesle anlat (izin penceresi görünsün), abonelik + satın alma + geri yükleme, çıkış/giriş, ayrı bir deneme hesabıyla hesap silme. Ayrıntı: `docs/store/REVIEW_NOTES.md`.
-- [ ] App Review Information > Attachment'a yükle.
+- [x] App Review Information > Attachment'a yükle.
 
 **E. App Store Connect 1.0 sayfası** (22 Aralık'ta Chrome'dan dolduruldu)
 - [x] Açıklama, anahtar kelime, destek ve Marketing URL, dört görsel (`store_1..4`), İngilizce inceleme notu kayıtlı.
@@ -90,9 +90,9 @@ Kodun yapısı için `README.md`, mağaza metinleri için `docs/store/`.
 - [x] Age Rating 4+ (Advertising Yes). Content Rights: üçüncü taraf içerik yok.
 - [x] Satış ülkesi: yalnız Türkiye (kullanıcının ayarı).
 - [x] App Privacy: `docs/store/APP_PRIVACY.md` tablosundaki 13 tür yayımlandı (22 Aralık), takip **Hayır**.
-- [ ] Ekran kaydı: App Review Information > Attachment.
-- [ ] Gönderirken 1.0, abonelik grubu ve **iki abonelik** aynı gönderime **Add for Review** ile eklenir. Atlanırsa ret gelir.
-- [ ] Hepsi tamamsa kullanıcı onayıyla **Submit for Review**.
+- [x] Ekran kaydı: App Review Information > Attachment.
+- [x] Gönderirken 1.0, abonelik grubu ve **iki abonelik** aynı gönderime **Add for Review** ile eklenir. Atlanırsa ret gelir.
+- [x] Hepsi tamamsa kullanıcı onayıyla **Submit for Review**.
 
 **F. Yayından sonra**
 - [ ] AdMob'da EmuYuva'yı App Store kaydına bağla.

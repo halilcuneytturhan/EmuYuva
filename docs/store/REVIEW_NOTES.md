@@ -17,7 +17,7 @@ App Store Connect:
 - [ ] Ekran kaydı: gerçek iPhone'dan, uygulama silinip yeniden yüklenerek, açılıştan başlayarak.
       Silmeden önce uygulamada **Oturumu kapat** (oturum Anahtar Zinciri'nde kalır, silmek yetmez).
       Sıra: Başla (ad yaz) → iş ekle ve tamamla → rehber yaz → Ailem > Davet et → Abonelik, satın alma,
-      geri yükleme → Yuvanı kaydet > Apple ile devam et → Sesle anlat (izin penceresi görünsün) →
+      geri yükleme → Yuvanı kaydet > Apple ile devam et →
       Oturumu kapat → Giriş yap (Apple; aynı yuva gelir) → Hesabı sil. Sessiz, 720p yeterli.
       App Review Information → Attachment'a yüklenir.
 - [ ] İletişim bilgileri: ad, telefon (+90 biçiminde), e-posta. Ev adresi yazılmaz.
@@ -47,17 +47,14 @@ Main features and where to find them (bottom tabs, left to right):
 3. Tasks (on Yuvam): tap "+" and tap a ready-made task to add it; mark a task done; on a task tap "Devret" to hand it
    over to another member (it moves to them immediately and they are notified).
 4. Ailem (Family): invite a member with an invite code.
-5. Rehberler > "+" > "Sesle anlat" (Tell by voice): see AI section below.
+5. Rehberler > "+" > "Sesle anlat" (Tell by voice): optional; dictate a guide instead of typing.
 6. Settings (top right on Yuvam) > "Hesabı sil": deletes the account and its data inside the
    app (guideline 5.1.1(v)).
 
 THIRD-PARTY SERVICES
 - Supabase (hosting, database, sign-in), servers in Ireland (EU).
-- Google Gemini API: only for the optional "Sesle anlat" feature (speech to text and a draft
-  guide). Before the first use the app shows a permission dialog that names Google (Gemini
-  API) and explains what is sent; if the user declines, no audio is recorded and the user
-  writes the guide manually (guideline 5.1.2(i)). The audio file is deleted from our server
-  after transcription. The user reviews and edits the draft before anything is saved.
+- Google Gemini API: only for the optional "Sesle anlat" feature, after the user agrees in a
+  permission dialog.
 - Google AdMob: one banner at the end of the Home, Tasks, Guides and Family lists. Ads are always requested as
   NON-personalized, so the app does not request App Tracking Transparency and does not access the
   IDFA. No ads appear in the sample home. Household content is never sent to the ad network.
